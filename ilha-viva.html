@@ -6616,6 +6616,12 @@ function pxLuaMar(g,t,hr){if(hr>=5.5&&hr<19.5)return;const m=hr>=19.5?hr-19.5:hr
   for(let y=my+14;y<PX.LH;y+=3){const w=3+((y-my)*.09)|0,j=Math.round(Math.sin(t/500+y*.8)*2),a=.35+.5*Math.abs(Math.sin(t/330+y*1.7));g.fillStyle='rgba(225,236,255,'+a.toFixed(2)+')';g.fillRect(mx-w+j,y,w*2,1);}
   g.fillStyle='#ffffff';for(let k=0;k<14;k++){const x=(k*131.7|0)%PX.LW,y=(k*47.9|0)%(PX.LH>>1),w=Math.sin(t/600+k*3.3);if(w>.3){g.globalAlpha=Math.min(1,f)*(.4+.5*w);g.fillRect(x,y,1,1);if(w>.8)g.fillRect(x-1,y,3,1);}}
   g.globalAlpha=1;}
+// bruma: faixas de névoa baixa que passam rente ao mar, fortes ao amanhecer e na chuva, e um véu de horizonte nas bordas
+function pxBruma(g,t,hr,rain,seed){let a=hr>=4.5&&hr<9?.34*Math.sin((hr-4.5)/4.5*Math.PI):0;if(rain)a=Math.max(a,.22);a=Math.max(a,.05);
+  const W2=PX.LW+80,tom=hr<7?'255,225,225':hr>=19||hr<5?'150,165,205':'236,244,252';
+  for(let k=0;k<9;k++){const x=(((pxH(k,21,seed)*W2+t*(.006+(k%3)*.003))%W2)+W2)%W2-40,y=((pxH(k,23,seed)*PX.LH)|0),w=40+((pxH(k,25,seed)*50)|0);
+    g.fillStyle='rgba('+tom+','+(a*.35).toFixed(3)+')';g.fillRect(x-4|0,y-1,w+8,5);g.fillStyle='rgba('+tom+','+(a*.55).toFixed(3)+')';g.fillRect(x|0,y,w,3);g.fillStyle='rgba('+tom+','+(a*.8).toFixed(3)+')';g.fillRect(x+6|0,y+1,w-12,1);}
+  const gr=g.createLinearGradient(0,0,0,PX.LH*.22);gr.addColorStop(0,'rgba('+tom+','+(.16+a*.5).toFixed(3)+')');gr.addColorStop(1,'rgba('+tom+',0)');g.fillStyle=gr;g.fillRect(0,0,PX.LW,PX.LH*.22);}
 function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
   const g=PX.g,pal=BIO_PAL[s.bio]||BIO_PAL.campo;
@@ -6679,6 +6685,7 @@ function drawPix(t,ar,res){
     if(n.task==='trabalho'&&n.action==='construir'&&atTarget(n)&&Math.random()<.01)pxCutAt(s,Math.round(i)+((Math.random()*5-2)|0),Math.round(j)+((Math.random()*5-2)|0),false);});
   items.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
   pxAves(g,t,hr,s.seed);
+  pxBruma(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
   pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
   // lascas de madeira de árvore recém-cortada
   const nowp=performance.now();PX.fx=PX.fx.filter(f=>nowp-f.t0<700);PX.fx.forEach(f=>{const [x,y]=pxP(f.i,f.j),q=(nowp-f.t0)/700;for(let k=0;k<4;k++)pxR(x+(k-1.5)*3*(1+q),y-5-Math.sin(q*3.1)*7+k*q*3,2,1,k%2?'#8a5e34':'#c9a06a');});
