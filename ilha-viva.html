@@ -6345,7 +6345,7 @@ function pxMonumento(s){
     const d=Math.hypot((i-s.ci)/1.5,j-s.cj);if(d<9)continue;let near=false;for(const id in PLACES){const p=PLACES[id];if(Math.hypot(p.x/PXU-.5-i,p.y/PXU-.5-j)<3.5){near=true;break;}}if(near)continue;
     const sc=pxH(i,j,s.seed+92)+(kind==='vulcao'||kind==='caverna'?(s.ty[k]===3?.6:0):0);if(sc>bs){bs=sc;best={i,j,kind};}}
   if(best){s.mon=best;s.occ[pxIdx(best.i,best.j)]=6;}return s.mon;}
-function pxMonDraw(m,x,y,t,night,se,bio){if(m.kind==='vulcao')pxVulcao(x,y+3,t,night,se==='Inverno');else if(m.kind==='geiser')pxGeiser(x,y+2,t);else if(m.kind==='arco')pxArco(x,y+3);else if(m.kind==='caverna')pxCaverna(x,y+3,night);else if(m.kind==='sagrada')pxSagrada(x,y+3,t,night,se);else pxPenhasco(x,y+3,se);}
+function pxMonDraw(m,x,y,t,night,se,bio){if(m.kind==='vulcao')pxVulcao(x,y+3,t,night,se==='Inverno');else if(m.kind==='geiser')pxGeiser(x,y+2,t);else if(m.kind==='arco')pxArco(x,y+3);else if(m.kind==='caverna')pxCaverna(x,y+3,night);else if(m.kind==='sagrada')pxSagrada(x,y+3,t,night,se);else pxPenhasco(x,y+3,se,t);}
 // gêiser: poça turquesa num montículo mineral e jato de vapor que sobe e some em ciclos
 function pxGeiser(bx,by,t){
   pxR(bx-9,by-1,18,4,'rgba(0,0,0,.16)');
@@ -6388,7 +6388,20 @@ function pxCaverna(bx,by,night){
   pxR(bx-5,by-15,3,1,'#5fa04a');pxR(bx+3,by-12,3,1,'#4f8a3a');pxR(bx-10,by-6,2,1,'#5fa04a');pxR(bx-2,by-16,2,1,'#7bd070');
   pxR(bx-6,by-1,12,1,'#7a6a52');pxR(bx-2,by-2,4,1,'#8a7a62');
   if(night){pxR(bx-2,by-4,4,3,'rgba(255,170,60,.5)');pxR(bx-1,by-3,2,2,'#ffc24a');pxR(bx,by-3,1,1,'#fff27a');}else{pxR(bx-1,by-3,1,1,'#3b2f2a');pxR(bx+1,by-5,1,1,'#2a2420');}}
-function pxPenhasco(){}
+// penhasco: platô de rocha com paredão estratificado, topo de relva, cipós, arbustos e uma ave
+function pxPenhasco(bx,by,se,t){
+  const frio=se==='Inverno',top=frio?'#eaf2f6':'#7fcf5a',top2=frio?'#dce8ee':'#6fbf4d',H=15;
+  pxR(bx-18,by-1,36,4,'rgba(0,0,0,.18)');
+  // paredão em duas faces (esquerda clara, direita escura) com base em degraus
+  for(let k=0;k<H;k++){const y=by-H+1+k,sh=Math.round(k*.15);pxR(bx-14+sh,y,14-sh,1,k%4===3?'#8e8a82':(k%7===5?'#b9b5ac':'#a8a39a'));pxR(bx,y,14-sh,1,k%4===3?'#55514b':(k%7===5?'#7a766f':'#6f6b64'));}
+  // topo: losango de relva
+  const rows=[2,5,8,11,14,14,11,8,5,2];for(let r=0;r<rows.length;r++){const w=rows[r];pxR(bx-w,by-H-5+r,w,1,(r&1)?top2:top);pxR(bx,by-H-5+r,w,1,(r&1)?pxMix(top2,'#000000',.1):pxMix(top,'#000000',.1));}
+  pxR(bx-14,by-H+1,14,1,frio?'#f4f8fb':'#5fa04a');pxR(bx,by-H+1,14,1,frio?'#dde8ee':'#4f8a3a');
+  for(const [x,l] of [[-11,5],[-6,7],[5,6],[10,4],[-1,3]]){for(let y=0;y<l;y++)pxR(bx+x,by-H+2+y,1,1,y%3===2?'#7bd070':(frio?'#c9dde6':'#3f8a3a'));}
+  pxR(bx-8,by-H-3,4,3,frio?'#cfe0e8':'#3f9a45');pxR(bx-7,by-H-4,2,1,frio?'#ffffff':'#5fc060');pxR(bx+4,by-H-4,3,3,frio?'#cfe0e8':'#4f8a3a');pxR(bx+5,by-H-5,1,1,frio?'#ffffff':'#7bd070');
+  pxR(bx-1,by-H-4,2,2,'#e8e0c8');pxR(bx-1,by-H-3,2,1,'#c9c0a4');
+  pxR(bx-16,by-2,4,2,'#8e8a82');pxR(bx+12,by-2,5,2,'#6f6b64');pxR(bx-11,by-1,2,1,'#b9b5ac');
+  const b=Math.floor((t||0)/180)%2,fx=((t||0)/90)%60-30;pxR(bx+fx*.5,by-H-14-Math.round(Math.sin(fx*.3)*2),2,1,'#3b2f2a');pxR(bx+fx*.5+(b?-1:2),by-H-15-Math.round(Math.sin(fx*.3)*2)+b,1,1,'#3b2f2a');}
 function pxPedra(bx,by,hv,nevado){
   const w=4+((hv*7)|0),h=3+((hv*5)&1)+(w>6?1:0);pxR(bx-(w>>1)-1,by-1,w+3,2,'rgba(0,0,0,.18)');
   for(let k=0;k<h;k++){const wk=Math.min(w,w-1+(k>0?1:0)-(k===0?2:0)),hw=wk>>1,y=by-h+k;pxR(bx-hw,y,hw,1,k===0?'#d4d1c9':'#b4b0a7');pxR(bx,y,wk-hw,1,k===h-1?'#6f6b64':'#8a867e');}
