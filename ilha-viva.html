@@ -1596,6 +1596,14 @@ function perform(n,dt){
   if(t==='seguir'){const p=byId(n.followId);if(p&&p.target!==n.target){n.target=p.target;n.tx=null;}if(n.timer>200){if(p)relate(n,p,2);decide(n);}return;}
   if(t.startsWith('atividade:')&&n.timer>110)return doActivity(n,t.slice(10));
 }
+// o habitante decide, por vontade própria, levantar a própria casa: quem não tem, quem formou casal ou tem filhos, quem sonha com casa própria.
+function buildOwnHouse(n){const r=regionOf(n);if(!r||!has('abrigo')||n.isChild)return;
+  const kids=(n.kids||[]).length,tem=n.ownHouse||0,esp=(n.partner ? .25 : 0)+Math.min(.2,kids*.07)+(T(n,'diligencia')>.2?.1:0);
+  const chance=tem===0?.3+esp:Math.max(0,.06+esp-tem*.12);
+  if(Math.random()>chance)return;
+  const lim=Math.max(3,Math.floor(((PX.st&&PX.st.get(r.id))||{grass:90}).grass*.3));if(3+(r.builtHouses||0)>=lim)return;
+  r.builtHouses=(r.builtHouses||0)+1;n.ownHouse=tem+1;
+  log('',`🏠 ${N(n)} resolveu construir ${tem?'mais uma casa':'a própria casa'}${n.partner&&byId(n.partner)?' para morar com '+byId(n.partner).name:''}.`,[n.id]);remember(n,'construí minha casa com as minhas mãos',8);shape(n,'diligencia',2,'construiu a própria casa');}
 function doActivity(n,k){
   const A=ACTIVITIES[k],nd=n.needs;
   let chance=0.45+n.skill[k]/200+0.15*T(n,'diligencia')+(has('ferramentas')&&['coletar','cacar','lascar','construir'].includes(k)?0.1:0)-(k==='cacar'&&!has('lanca')?0.2:0);
@@ -1605,6 +1613,7 @@ function doActivity(n,k){
     if(A.food){const y=Math.max(1,Math.round(A.food*(has('ferramentas')?1.3:1)*(k==='pescar'&&has('barcos')?1.5:1)*lugMul(A.place)*(k==='pescar'?({seco:.4,alagado:.6})[lugEst('rio')]||1:1)));gainFood(n,y,false);}
     if(A.kp)world.kp+=A.kp*(1+n.skill[k]/150)*(1+0.4*T(n,'curiosidade'))*(n.isChild?0.5:1);
     if(A.shelter)world.shelter=Math.min(world.shelter+1,10+NPCS.length);
+    if(k==='construir')buildOwnHouse(n);
     if(A.fun)nd.diversao=clamp(nd.diversao+A.fun);
     n.skill[k]=clamp(n.skill[k]+4);n.liking[k]=clamp(n.liking[k]+6,-100,100);nd.diversao=clamp(nd.diversao+4+n.liking[k]/12);
     for(const tr in A.trait)shape(n,tr,A.trait[tr]*2,`gostou de ${verb(k)}`);
@@ -6253,7 +6262,7 @@ function pxState(r){let s=PX.st.get(r.id);if(s)return s;
   s.houses.forEach(h=>{h.lv=w0.lv;});
   PX.st.set(r.id,s);return s;}
 // quanto cabe e quanto falta: pessoas por casa, casas desejadas, andares extras quando falta chão
-function pxWant(s,r){const pop=members(r.id).length,per=has('eletricidade')?10:has('vapor')?7:has('escrita')?5:4,want=Math.max(3,Math.ceil(pop/per));
+function pxWant(s,r){const pop=members(r.id).length,per=has('eletricidade')?10:has('vapor')?7:has('escrita')?5:4,want=3+(r.builtHouses||0); // as 3 casas dos fundadores + as que os habitantes decidiram construir (buildOwnHouse)
   const lim=Math.max(3,Math.floor(s.grass*.3));let boost=0,n=want;if(want>lim){boost=Math.min(2,Math.ceil(want/lim)-1);n=lim;}
   const lv=Math.min(4,(has('eletricidade')?4:has('vapor')?3:has('escrita')?2:has('abrigo')?1:0)+boost);return{n,lv,pop,per,lim,want};}
 function pxClaim(s,h,fell){const i=h.i,j=h.j;if(!pxIn(i,j))return;const k=pxIdx(i,j);if(s.occ[k]===1&&fell)pxCutAt(s,i,j,true);s.occ[k]=2;} // 1 casa = 1 quadrado
@@ -6612,7 +6621,7 @@ function drawPix(t,ar,res){
       if(n.bubble&&(!crowd||n===selected)){ctx.font='14px serif';ctx.fillText(n.bubble,sc[0],sc[1]-48);}}});
   // quadro das contas do povoado
   const w=s.w||pxWant(s,r),arv=s.trees.filter(q=>q.st===0).length,tocos=s.trees.filter(q=>q.st===1).length;
-  const lin=`🏝️ ${r.name} · ${s.grass} tiles de terra · ${w.pop} moradores ÷ ${w.per} por casa = ${w.want} casas (${s.houses.length} feitas${s.houses.some(h=>h.prog<1)?', '+s.houses.filter(h=>h.prog<1).length+' em obra':''}) · 🌳 ${arv}${tocos?' · 🪵 '+tocos+' tocos':''}`;
+  const lin=`🏝️ ${r.name} · ${s.grass} tiles de terra · ${w.pop} moradores · ${w.want} casas (3 dos fundadores + ${w.want-3} que eles mesmos construíram) (${s.houses.length} feitas${s.houses.some(h=>h.prog<1)?', '+s.houses.filter(h=>h.prog<1).length+' em obra':''}) · 🌳 ${arv}${tocos?' · 🪵 '+tocos+' tocos':''}`;
   ctx.textAlign='left';ctx.font='12px sans-serif';const tw=ctx.measureText(lin).width+20;ctx.fillStyle='rgba(30,20,10,.62)';ctx.fillRect(10,10,tw,24);ctx.fillStyle='#fff7e0';ctx.fillText(lin,20,26);
 }
 function pxScreenToTile(x,y){const lx=x/PX.S,ly=y/PX.S,u=(lx+PX.cx-PX.LW/2)/6,v=(ly+PX.cy-PX.LH/2)/3;return[(u+v)/2,(v-u)/2];}
