@@ -1,6 +1,7 @@
 # Decisões de design (respeitar)
 
 ## Mundo e tempo
+- Ritmo: 1 dia = 0,5 s a 1× (`SIM_UPS`); velocidades 0,001×, 0,01×, 0,5×, 1×, 3×, 8×, 20×, 50× (as altas ficam limitadas pelo orçamento de 14 ms por quadro). Teclas 1–8.
 - Todos os habitantes começam iguais; a personalidade nasce das interações. Só eventos externos mudam a sensibilidade.
 - Calendário real: o ano tem 365 dias (estações de ~91); cada dia é um ciclo completo manhã/tarde/noite (o `day` do código); a barra mostra "Dia X · Estação · Ano Y". Idade, eras e história seguem contando ciclos (`day`), não anos do calendário. Regiões com área para 60 pessoas; mapa com 2 continentes, capacidade de mais de 1 milhão.
 - Cada pessoa é um indivíduo mesmo longe da câmera ("Livro do Mundo", fichas compactas).

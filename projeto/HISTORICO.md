@@ -1,6 +1,7 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Ritmo do tempo: a 1× um dia (ciclo manhã/tarde/noite) dura 0,5 s (antes ~53 s); vida, economia e história escalam junto porque contam dias. Novas velocidades 0,5× (1 s/dia), 0,01× (50 s/dia) e 0,001× (8 min 20 s/dia); o simulador roda em passos de até 4 por quadro, com teto de 14 ms.
 - Escala dos sprites: todas as obras da cidade em pixels ficam com no mínimo 16 px de altura (habitante adulto tem ~9 px); cabana, casas, paliçada, pomar, iglu, curral, horta, ponte, estrada, salina etc. foram ampliados ou ganharam torre/mastro/espantalho.
 - Calendário honesto: o contador de dias passou a contar ciclos manhã/tarde/noite; ano = 365 dias, estações de ~91 dias, chuva por meio-dia; idade e eras continuam contando ciclos.
 - Crime por pobreza escolhe a vítima conforme a região: média/rica em região com classes; quem tem mais ou os iguais em região pobre.

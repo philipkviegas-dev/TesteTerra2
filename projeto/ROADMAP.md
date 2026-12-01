@@ -4,6 +4,7 @@
 - (Resolvida) Rodadas do agente de construções: automáticas na nuvem, de hora em hora, haiku; ver AGENTE_CONSTRUCOES.md.
 
 ## Próximo
+- Ritmo 0,5 s/dia: com população grande o teto de 14 ms por quadro limita a velocidade real; considerar simulação mais leve (passos maiores/amostragem) e conferir rotinas que contam atualizações ou tempo de relógio (duelos, balões de fala).
 - Calendário: idade/eras contam ciclos (`day`) e não anos de 365 dias; decidir se vale rotular idades como "ciclos de vida" ou reescalar a vida.
 - Ensinar o Arquiteto (retreino) a reconhecer vigia/farol, enfermaria e cisterna.
 - O farol só dá alerta de desastre: falta um sistema de naufrágio para ele ter função de navegação.

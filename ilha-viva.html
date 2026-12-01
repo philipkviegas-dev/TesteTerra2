@@ -174,7 +174,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
   <button id="menuBtn" class="mbtn" title="Mostrar ou esconder os outros botões" onclick="document.querySelector('header').classList.toggle('open')">☰ Menu</button>
   <script>document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='menuBtn'&&!b.closest('.keep')&&!b.closest('.deuzbox'))setTimeout(()=>document.querySelector('header').classList.remove('open'),150);});</script>
   <span class="hg keep" data-t="Tempo"><button id="pause" title="Pausar ou retomar o tempo">⏸ Pausar</button>
-  <button title="Velocidade normal" data-speed="1" class="on">1×</button><button title="Velocidade 3× (os dias passam mais depressa)" data-speed="3">3×</button><button title="Velocidade 8× (os dias passam mais depressa)" data-speed="8">8×</button><button title="Velocidade 20× (os dias passam mais depressa)" data-speed="20">20×</button><button title="Velocidade 50× (os dias passam mais depressa)" data-speed="50">50×</button></span>
+  <button title="0,001× — 1 dia dura 8 min 20 s" data-speed="0.001">0,001×</button><button title="0,01× — 1 dia dura 50 s" data-speed="0.01">0,01×</button><button title="0,5× — 1 dia dura 1 s" data-speed="0.5">0,5×</button><button title="Velocidade normal — 1 dia dura 0,5 s" data-speed="1" class="on">1×</button><button title="Velocidade 3× (os dias passam mais depressa)" data-speed="3">3×</button><button title="Velocidade 8× (os dias passam mais depressa)" data-speed="8">8×</button><button title="Velocidade 20× (os dias passam mais depressa)" data-speed="20">20×</button><button title="Velocidade 50× (os dias passam mais depressa)" data-speed="50">50×</button></span>
   <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="camLivre" title="Câmera livre na cidade: arraste o chão ou use as setas/WASD para passear sem seguir ninguém (tecla C). Clicar num habitante volta a seguir." onclick="camLivre()">🧭 Livre</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button><button id="rankBtn" title="Ranking dos povos: população, território e guerras" onclick="rankToggle()">🏆 Ranking</button></span>
   <span class="hg" data-t="Camadas"><button class="on" id="lyFac" title="Mostrar/ocultar as cores dos países" onclick="toggleLayer('fac')">🏳️</button><button class="on" id="lyWar" title="Mostrar/ocultar guerras e catástrofes" onclick="toggleLayer('war')">⚔️</button><button class="on" id="lyNom" title="Mostrar/ocultar os nomes" onclick="toggleLayer('nom')">🔤</button><button class="on" id="lyDec" title="Mostrar/ocultar construções e decoração" onclick="toggleLayer('dec')">🏰</button><button class="on" id="lyRot" title="Mostrar/ocultar rotas comerciais" onclick="toggleLayer('rot')">🚚</button><button id="somBtn" title="Ligar/desligar os sons de conquistas e eras" onclick="toggleSom()">🔇</button></span>
   <span class="hg" data-t="Poderes"><button id="event" title="Um acaso qualquer da Deuz">🎲 Evento</button><span class="deuzbox"><select id="aiPick" title="Para quem é o pedido"><option value="deuz">🎲 Deuz</option><option value="arq">🏗️ Arquiteto</option><option value="fan">🔮 Fantasy</option></select><input id="deuzIn" placeholder="🎲 Peça à Deuz: &quot;meteoro em Kaloor&quot;, &quot;uma peste leve&quot;…" autocomplete="off"><button id="deuzGo">Pedir</button></span></span>
@@ -2057,10 +2057,10 @@ function stealFood(n){
 function askFood(asker,giver){
   say(asker,'Você teria algo pra eu comer?');
   const yes=giver.food>=1&&Math.random()<0.35+0.4*T(giver,'bondade')+giver.rel[asker.id]/200;
-  if(yes){giver.food--;asker.needs.fome=clamp(asker.needs.fome+45);setTimeout(()=>say(giver,'Toma, divide comigo.'),700/speed);
+  if(yes){giver.food--;asker.needs.fome=clamp(asker.needs.fome+45);setTimeout(()=>say(giver,'Toma, divide comigo.'),700/Math.max(1,speed));
     log('talk',`🍖 ${N(asker)} pediu comida e ${N(giver)} dividiu a sua.`,[asker.id,giver.id]);
     shape(asker,'confianca',6,`${giver.name} o ajudou`);shape(asker,'bondade',3,'recebeu bondade');shape(giver,'bondade',4,'dividiu comida');relate(asker,giver,20);remember(asker,`${giver.name} me deu comida quando eu tinha fome`,9,giver.id);}
-  else{setTimeout(()=>say(giver,'Não dá. É pouco até pra mim.'),700/speed);log('talk',`🙅 ${N(asker)} pediu comida, mas ${N(giver)} não dividiu.`,[asker.id,giver.id]);
+  else{setTimeout(()=>say(giver,'Não dá. É pouco até pra mim.'),700/Math.max(1,speed));log('talk',`🙅 ${N(asker)} pediu comida, mas ${N(giver)} não dividiu.`,[asker.id,giver.id]);
     shape(asker,'confianca',-5,`${giver.name} negou comida`);relate(asker,giver,-6);shape(giver,'bondade',-2,'negou comida');remember(asker,`${giver.name} me negou comida`,6,giver.id);}
   decide(asker);
 }
@@ -2087,12 +2087,12 @@ function noticeItem(viewer,owner){
 function shareItem(owner,friend){
   const k=owner.holding,it=ITEMS[k];
   if(Math.random()<0.4+0.5*T(owner,'bondade')+owner.rel[friend.id]/200){
-    const line=`Vem ${k==='tambor'||k==='flauta'||k==='radio'?'fazer música':'brincar'} comigo com ${it.name}!`;say(owner,line);setTimeout(()=>say(friend,'Bora!! 😄'),700/speed);
+    const line=`Vem ${k==='tambor'||k==='flauta'||k==='radio'?'fazer música':'brincar'} comigo com ${it.name}!`;say(owner,line);setTimeout(()=>say(friend,'Bora!! 😄'),700/Math.max(1,speed));
     log('talk',`${it.e} ${N(owner)} chamou ${N(friend)} pra curtir junto: “${line}”`,[owner.id,friend.id]);
     [owner,friend].forEach(x=>{x.needs.diversao=clamp(x.needs.diversao+it.fun);x.needs.social=clamp(x.needs.social+20);});
     relate(friend,owner,12);relate(owner,friend,6);shape(owner,'bondade',3,`dividiu ${it.name}`);shape(friend,'confianca',3,'foi incluído(a)');friend.wants[k]=clamp(friend.wants[k]+10);
   }else{
-    say(friend,'Me deixa usar também?');setTimeout(()=>say(owner,'Não. É meu.'),700/speed);
+    say(friend,'Me deixa usar também?');setTimeout(()=>say(owner,'Não. É meu.'),700/Math.max(1,speed));
     log('talk',`🙅 ${N(friend)} pediu pra usar ${it.name} de ${N(owner)}, que não deixou.`,[owner.id,friend.id]);
     shape(owner,'bondade',-3,`não quis dividir`);relate(friend,owner,-8);shape(friend,'confianca',-3,'foi excluído(a)');friend.wants[k]=clamp(friend.wants[k]+15);
   }
@@ -2124,7 +2124,7 @@ function interact(a,b){
   const r=((a.rel[b.id]||0)+(b.rel[a.id]||0))/2;
   a.skill.conversar=clamp(a.skill.conversar+0.5);heat('conversar',.5);
   if(canRomance(a,b)&&(a.crush===b.id||a.rel[b.id]>((a.family>60||(a.desejo||0)>60)?12:30))&&Math.random()<.45&&romance(a,b))return;
-  if(a.partner===b.id&&Math.random()<.4){const l=R(['Te amo!','Senti sua falta hoje.','Vamos ver o pôr do sol?']);say(a,l);setTimeout(()=>say(b,'💕'),700/speed);relate(a,b,5);relate(b,a,5);a.needs.social=b.needs.social=100;log('talk',`💕 ${N(a)} → ${N(b)}: “${l}”`,[a.id,b.id]);return;}
+  if(a.partner===b.id&&Math.random()<.4){const l=R(['Te amo!','Senti sua falta hoje.','Vamos ver o pôr do sol?']);say(a,l);setTimeout(()=>say(b,'💕'),700/Math.max(1,speed));relate(a,b,5);relate(b,a,5);a.needs.social=b.needs.social=100;log('talk',`💕 ${N(a)} → ${N(b)}: “${l}”`,[a.id,b.id]);return;}
   if(a.task==='pedir'||b.task==='pedir'){const [asker,giver]=a.task==='pedir'?[a,b]:[b,a];return askFood(asker,giver);}
   const top=Object.entries(a.skill).filter(([k])=>k!=='conversar').sort((x,y)=>y[1]-x[1])[0];
   const choice=pickW([
@@ -2137,21 +2137,21 @@ function interact(a,b){
     ['ignorar',14-30*T(a,'sociabilidade')+(a.needs.energia<40?15:0)],
   ]);
   if(choice==='ignorar'){log('talk',`😶 ${N(a)} passou por ${N(b)} sem falar nada.`,[a.id,b.id]);relate(b,a,-2);shape(a,'sociabilidade',-2,'evitou conversa');return;}
-  if(choice==='ajudar'&&a.food>=2){a.food--;b.food++;eat(b);say(a,'Toma, come um pouco!');setTimeout(()=>say(b,'Obrigado(a)!!'),700/speed);
+  if(choice==='ajudar'&&a.food>=2){a.food--;b.food++;eat(b);say(a,'Toma, come um pouco!');setTimeout(()=>say(b,'Obrigado(a)!!'),700/Math.max(1,speed));
     log('talk',`💝 ${N(a)} dividiu comida com ${N(b)} sem pedir nada em troca.`,[a.id,b.id]);shape(a,'bondade',4,'ajudou alguém');shape(b,'confianca',6,`recebeu ajuda de ${a.name}`);shape(b,'bondade',3,'foi tratado com bondade');relate(b,a,18);relate(a,b,6);remember(b,`${a.name} dividiu comida comigo`,8,a.id);return;}
-  if(choice==='elogiar'){const l=R(['Você é muito legal.','Admiro como você se esforça!','Gosto da sua companhia!']);say(a,l);setTimeout(()=>say(b,'Que gentil! 😊'),700/speed);log('talk',`🌸 ${N(a)} elogiou ${N(b)}: “${l}”`,[a.id,b.id]);shape(b,'confianca',3,'recebeu um elogio');shape(b,'sociabilidade',2,'se sentiu querido(a)');shape(a,'bondade',2,'elogiou alguém');relate(b,a,10);relate(a,b,4);b.needs.social=clamp(b.needs.social+15);return;}
+  if(choice==='elogiar'){const l=R(['Você é muito legal.','Admiro como você se esforça!','Gosto da sua companhia!']);say(a,l);setTimeout(()=>say(b,'Que gentil! 😊'),700/Math.max(1,speed));log('talk',`🌸 ${N(a)} elogiou ${N(b)}: “${l}”`,[a.id,b.id]);shape(b,'confianca',3,'recebeu um elogio');shape(b,'sociabilidade',2,'se sentiu querido(a)');shape(a,'bondade',2,'elogiou alguém');relate(b,a,10);relate(a,b,4);b.needs.social=clamp(b.needs.social+15);return;}
   if(choice==='ensinar'){const k=top[0];b.skill[k]=clamp(b.skill[k]+5);b.liking[k]=clamp(b.liking[k]+6,-100,100);world.kp+=0.6;
     log('talk',`📚 ${N(a)} ensinou ${N(b)} a ${TEACH[k]}.`,[a.id,b.id]);
     relate(b,a,8);relate(a,b,4);shape(a,'bondade',1.5,'ensinou alguém');shape(b,'curiosidade',2,'aprendeu algo');remember(b,`${a.name} me ensinou a ${verb(k)}`,5,a.id);return;}
   if(choice==='provocar'){
     const l=R(['Você é meio esquisito(a), hein?','Nem sabe fazer nada direito.','Ninguém gosta de você.']);say(a,l);
     const react=pickW([['retrucar',20+45*T(b,'coragem')],['chorar',20-35*T(b,'coragem')],['ignorar',15+20*T(b,'bondade')]]);
-    if(react==='retrucar'){setTimeout(()=>say(b,'Olha quem fala!'),700/speed);log('talk',`💢 ${N(a)} provocou ${N(b)}: “${l}” e ${N(b)} retrucou!`,[a.id,b.id]);shape(b,'coragem',5,'se defendeu');relate(b,a,-15);relate(a,b,-8);shape(a,'bondade',-3,'provocou alguém');remember(b,`${a.name} me provocou e eu revidei`,7,a.id);}
-    else if(react==='chorar'){setTimeout(()=>say(b,'...😢'),700/speed);log('talk',`😢 ${N(a)} provocou ${N(b)}: “${l}” e ${N(b)} saiu triste.`,[a.id,b.id]);
+    if(react==='retrucar'){setTimeout(()=>say(b,'Olha quem fala!'),700/Math.max(1,speed));log('talk',`💢 ${N(a)} provocou ${N(b)}: “${l}” e ${N(b)} retrucou!`,[a.id,b.id]);shape(b,'coragem',5,'se defendeu');relate(b,a,-15);relate(a,b,-8);shape(a,'bondade',-3,'provocou alguém');remember(b,`${a.name} me provocou e eu revidei`,7,a.id);}
+    else if(react==='chorar'){setTimeout(()=>say(b,'...😢'),700/Math.max(1,speed));log('talk',`😢 ${N(a)} provocou ${N(b)}: “${l}” e ${N(b)} saiu triste.`,[a.id,b.id]);
       shape(b,'coragem',-5,'foi humilhado(a)');shape(b,'confianca',-6,'foi humilhado(a)');shape(b,'sociabilidade',-3,'foi humilhado(a)');relate(b,a,-20);remember(b,`${a.name} me humilhou`,9,a.id);shape(a,'bondade',-4,'humilhou alguém');shape(a,'coragem',2,'se sentiu poderoso(a)');
       const d=NPCS.find(o=>o!==a&&o!==b&&!o.isChild&&Math.hypot(o.x-b.x,o.y-b.y)<120&&T(o,'bondade')>0.15);
       if(d){say(d,`Deixa ${b.name} em paz!`);log('talk',`🛡️ ${N(d)} viu tudo e defendeu ${N(b)}!`,[d.id,a.id,b.id]);shape(d,'coragem',5,'defendeu alguém');shape(d,'bondade',3,'defendeu alguém');relate(b,d,20);relate(d,a,-12);remember(b,`${d.name} me defendeu`,8,d.id);}}
-    else{setTimeout(()=>say(b,'Tá bom, fica com isso pra você.'),700/speed);log('talk',`😌 ${N(a)} provocou ${N(b)}, que só ignorou.`,[a.id,b.id]);shape(b,'bondade',2,'manteve a calma');relate(b,a,-5);}
+    else{setTimeout(()=>say(b,'Tá bom, fica com isso pra você.'),700/Math.max(1,speed));log('talk',`😌 ${N(a)} provocou ${N(b)}, que só ignorou.`,[a.id,b.id]);shape(b,'bondade',2,'manteve a calma');relate(b,a,-5);}
     return;
   }
   if(choice==='contar'){const m=a.memories.find(m=>m.imp>=6);say(a,'Você não vai acreditar...');log('talk',`🗣️ ${N(a)} contou para ${N(b)}: “${m.text}”`,[a.id,b.id]);remember(b,`${a.name} me contou: ${m.text}`,Math.max(3,m.imp-3),m.who);
@@ -2164,10 +2164,10 @@ function smallTalk(a,b,r){
   const fav=Object.entries(a.liking).filter(([k])=>k!=='conversar').sort((x,y)=>y[1]-x[1])[0];
   if(kind!=='ruim'&&fav[1]>25&&Math.random()<.5){
     const l=`Tenho gostado muito de ${verb(fav[0])}. Você devia tentar!`;say(a,l);const open=T(b,'curiosidade')+(b.rel[a.id]||0)/100;
-    setTimeout(()=>say(b,open>0?'Hmm, talvez eu tente!':'Não é pra mim.'),700/speed);log('talk',`💬 ${N(a)} → ${N(b)}: “${l}”`,[a.id,b.id]);
+    setTimeout(()=>say(b,open>0?'Hmm, talvez eu tente!':'Não é pra mim.'),700/Math.max(1,speed));log('talk',`💬 ${N(a)} → ${N(b)}: “${l}”`,[a.id,b.id]);
     if(open>0){b.liking[fav[0]]=clamp(b.liking[fav[0]]+8,-100,100);shape(b,'curiosidade',2,`${a.name} recomendou algo novo`);}
-  }else{const news=newsLine();if(news&&kind!=='ruim'&&Math.random()<.3){const l1=`Você soube? ${news.text}`,l2=R(['Sim! Que coisa.','Não acredito!','Todo mundo só fala disso.','Eu vi com meus próprios olhos.']);say(a,l1.slice(0,40));setTimeout(()=>say(b,l2),700/speed);log('talk',`💬 ${N(a)} → ${N(b)}: “${l1}” · ${N(b)}: “${l2}”`,[a.id,b.id]);relate(a,b,3);relate(b,a,3);a.needs.social=clamp(a.needs.social+18);b.needs.social=clamp(b.needs.social+18);return;}
-    const [l1,l2]=R([...SMALLTALK[kind],...talkPool()[kind],...talkPool()[kind]]);say(a,l1);setTimeout(()=>say(b,l2),700/speed);log('talk',`💬 ${N(a)} → ${N(b)}: “${l1}” · ${N(b)}: “${l2}”`,[a.id,b.id]);}
+  }else{const news=newsLine();if(news&&kind!=='ruim'&&Math.random()<.3){const l1=`Você soube? ${news.text}`,l2=R(['Sim! Que coisa.','Não acredito!','Todo mundo só fala disso.','Eu vi com meus próprios olhos.']);say(a,l1.slice(0,40));setTimeout(()=>say(b,l2),700/Math.max(1,speed));log('talk',`💬 ${N(a)} → ${N(b)}: “${l1}” · ${N(b)}: “${l2}”`,[a.id,b.id]);relate(a,b,3);relate(b,a,3);a.needs.social=clamp(a.needs.social+18);b.needs.social=clamp(b.needs.social+18);return;}
+    const [l1,l2]=R([...SMALLTALK[kind],...talkPool()[kind],...talkPool()[kind]]);say(a,l1);setTimeout(()=>say(b,l2),700/Math.max(1,speed));log('talk',`💬 ${N(a)} → ${N(b)}: “${l1}” · ${N(b)}: “${l2}”`,[a.id,b.id]);}
   const d=kind==='bom'?5:kind==='neutro'?2:-4;relate(a,b,d);relate(b,a,d);
   shape(a,'sociabilidade',kind==='ruim'?-2:1,'conversou');shape(b,'sociabilidade',kind==='ruim'?-2:.7,'conversou');
   a.needs.social=clamp(a.needs.social+18);b.needs.social=clamp(b.needs.social+18);a.needs.diversao=clamp(a.needs.diversao+8);b.needs.diversao=clamp(b.needs.diversao+8);
@@ -2193,11 +2193,11 @@ function romance(a,b){
   if(Math.random()>0.25+0.5*T(a,'coragem')+a.family/250){if(Math.random()<.3)think(a,`Hoje eu falo pra ${b.name}... ou não. Que vergonha!`,'😳');shape(a,'coragem',-1,'não teve coragem de se declarar');return true;}
   say(a,`${b.name}... quer ficar comigo?`);
   const yes=Math.random()<((b.rel[a.id]||0)/100)*0.8+similarity(a,b)*0.3+b.family/300+(b.crush===a.id?0.4:0)-(b.crush&&b.crush!==a.id?0.4:0);
-  if(yes){setTimeout(()=>say(b,'Sim!! 💕'),700/speed);a.partner=b.id;b.partner=a.id;a.crush=b.crush=null;a.coupleDays=b.coupleDays=0;ciumeEx(a,b);
+  if(yes){setTimeout(()=>say(b,'Sim!! 💕'),700/Math.max(1,speed));a.partner=b.id;b.partner=a.id;a.crush=b.crush=null;a.coupleDays=b.coupleDays=0;ciumeEx(a,b);
     log('big',`💕 ${N(a)} se declarou e ${N(b)} aceitou! Agora são um casal.`,[a.id,b.id]);weekNote('couple',a.name);ciumeEx(a,b);b.home=a.home;setNews(`${a.name} e ${b.name} estão juntos!`,`Viu que ${a.name} e ${b.name} estão juntos?`,'💕');relate(a,b,15);relate(b,a,15);shape(a,'coragem',6,'se declarou e deu certo');shape(a,'confianca',5,'foi correspondido(a)');shape(b,'confianca',4,'foi amado(a)');
     remember(a,`fiquei junto com ${b.name}`,10,b.id);remember(b,`fiquei junto com ${a.name}`,10,a.id);
     NPCS.forEach(o=>{if(o.crush===a.id||o.crush===b.id){o.crush=null;think(o,'Meu coração tá partido.','💔');shape(o,'confianca',-6,'coração partido');}});}
-  else{setTimeout(()=>say(b,'Desculpa... gosto de você só como amigo(a).'),700/speed);log('talk',`💔 ${N(a)} se declarou para ${N(b)}, mas levou um fora.`,[a.id,b.id]);
+  else{setTimeout(()=>say(b,'Desculpa... gosto de você só como amigo(a).'),700/Math.max(1,speed));log('talk',`💔 ${N(a)} se declarou para ${N(b)}, mas levou um fora.`,[a.id,b.id]);
     a.crush=null;shape(a,'confianca',-6,'levou um fora');shape(a,'coragem',T(a,'coragem')>0?2:-4,'levou um fora');relate(a,b,-8);remember(a,`${b.name} me deu um fora`,9,b.id);}
   return true;
 }
@@ -2759,6 +2759,7 @@ function move(n,dt){if(PLACES[n.target]&&PLACES[n.target].home)n.target='centro'
   if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){const ch=n.task==='dormir'?casaDe(n):null;if(ch){n.tx=(ch.i+.5)*PXU;n.ty=(ch.j+.5)*PXU+PXU*.3;}else{n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}}
   const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy),sp=(has('roda')?1.6:1.4)*WS*.4*dt*(n.isChild?1.1:1)*(n.ageDays>=ELDER_AGE?0.75:1);
   if(d>2){n.x+=dx/d*Math.min(sp,d);n.y+=dy/d*Math.min(sp,d);n.walking=true;}else n.walking=false;}
+const SIM_UPS=3200/(0.5*60); // atualizações (dt=1) por quadro a 60 fps para 1 dia = 0,5 s a 1×
 let PT=0,speed=1,paused=false,last=performance.now(),tick=0,thinkT=0,wasNight=true;
 let SWEEP=false,TICK=0,BOOKWAIT=false;
 function update(dt){TICK++;if(SWEEP){SWEEP=false;NPCS=NPCS.filter(o=>!o._dead);}
@@ -3366,7 +3367,7 @@ function fabulaResolve(n){
     default:if(ok){shape(n,'confianca',4,'fez o que queria');res=`${n.name} fez o que foi pedido: “${cmd.text}”. E deu certo.`;pos(`fiz: ${cmd.text}`);}else{shape(n,'confianca',-3,'não conseguiu');res=`${n.name} tentou: “${cmd.text}”. Não saiu como esperado.`;neg(`tentei: ${cmd.text}`,6);}
   }
   const val=n.lastCmd&&n.lastCmd.ok;
-  if(!cmd.auto)try{say(n,val?R(['Consegui! 🎉','Missão cumprida! ✨','Deu certo!! 😄','Fácil! 😎']):R(['Ai... não deu 😓','Droga... 😖','Foi mal, falhei 🙈','Não saiu como eu queria 💦']));if(t&&val&&A.target)setTimeout(()=>{try{say(t,R(['😮','Uau!','Hm... 🤔']));}catch(e){}},900/speed);}catch(e){}
+  if(!cmd.auto)try{say(n,val?R(['Consegui! 🎉','Missão cumprida! ✨','Deu certo!! 😄','Fácil! 😎']):R(['Ai... não deu 😓','Droga... 😖','Foi mal, falhei 🙈','Não saiu como eu queria 💦']));if(t&&val&&A.target)setTimeout(()=>{try{say(t,R(['😮','Uau!','Hm... 🤔']));}catch(e){}},900/Math.max(1,speed));}catch(e){}
   if(val)shape(n,'confianca',2,'um comando que marcou bem');else shape(n,'confianca',-2,'um comando que marcou mal');
   if(n.meta)n.meta.prog+=val?35:10;
   const entry={type:'fabula',text:`✨ ${val?'🌞':'🌧️'} <b>${N(n)}</b>: ${res} <span class="hint">(${Math.round(cmd.chance*100)}% de chance · marcado como ${val?'positivo':'negativo'} na memória)</span>`,who:[n.id].concat(t?[t.id]:[]),time:clockStr()};
@@ -7929,7 +7930,7 @@ const QN=n=>QL?Math.ceil(n*(QL===1?.5:.25)):n;
 function qualAjusta(dt){if(QL>=2||speed>1||paused||document.hidden||dt>200)return;_qEma+=(dt-_qEma)*.05;if(++_qN>180&&_qEma>26){QL++;_qN=0;_qEma=16;try{localStorage.setItem('iv_ql',QL);}catch(e){}if(typeof log==='function')try{log('info','🎞️ Gráficos reduzidos para manter a fluidez (qualidade '+['alta','média','baixa'][QL]+').');}catch(e){}}}
 function loop(t){
   const raw=Math.min(50,t-last)/16.67;qualAjusta(t-last);last=t;
-  if(!paused){const t0=performance.now();for(let i=0;i<speed;i++){update(raw);if(i>=1&&performance.now()-t0>14)break;}DORM.pump(BOOKWAIT?40:speed>=20?12:7);}
+  if(!paused){const t0=performance.now();{let rest=SIM_UPS*speed*raw,first=true;while(rest>1e-9){const c=Math.min(4,rest);update(c);rest-=c;if(!first&&performance.now()-t0>14)break;first=false;}}DORM.pump(BOOKWAIT?40:speed>=20?12:7);}
   if(view==='mapa'||!started)drawMap();else if(view==='cidade'){drawIso(t);try{drawClickFx();}catch(e){}try{drawVinheta();}catch(e){}}else{drawWorld(t);[...hereNPCs()].sort((a,b)=>a.y-b.y).forEach(n=>{ctx.globalAlpha=mode==='morador'&&n!==selected?0.35:1;drawNPC(n,t);});ctx.globalAlpha=1;try{drawCriaturas();}catch(e){}try{drawClickFx();}catch(e){}try{drawVinheta();}catch(e){}}
   hudClock();
   if(++tick%15===0){if(started&&(!paused||tick%60===0)&&!INFO_HOLD){const inf=document.getElementById('info'),st=inf?inf.scrollTop:0;renderInfo();if(inf)inf.scrollTop=st;}hudUpdate();}
@@ -7941,7 +7942,7 @@ document.getElementById('event').onclick=()=>worldEvent(true);
 {const di=document.getElementById('deuzIn'),pk=document.getElementById('aiPick');pk.onchange=()=>{di.placeholder=pk.value==='fan'?'🔮 Peça à Fantasy: "voar", "abrir um portal", "nave para as estrelas"…':pk.value==='arq'?'🏗️ Peça ao Arquiteto: "fortaleza em Kaloor", "uma fazenda aqui"…':'🎲 Peça à Deuz: "meteoro em Kaloor", "uma peste leve"…';};const go=()=>{if(pk.value==='arq')architectCommand(di.value);else if(pk.value==='fan')fantasyCommand(di.value);else deuzCommand(di.value);di.value='';};document.getElementById('deuzGo').onclick=go;di.addEventListener('keydown',e=>{if(e.key==='Enter')go();});}
 addEventListener('keydown',e=>{const t=e.target,tag=t&&t.tagName;if(e.ctrlKey||e.metaKey||e.altKey||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
   if(e.key===' '||e.code==='Space'){e.preventDefault();document.getElementById('pause').click();}
-  else if(e.key>='1'&&e.key<='5'){const b=document.querySelectorAll('[data-speed]')[+e.key-1];if(b)b.click();}
+  else if(e.key>='1'&&e.key<='8'){const b=document.querySelectorAll('[data-speed]')[+e.key-1];if(b)b.click();}
   else if(e.key==='m'||e.key==='M'){if(started)setView(view==='mapa'?'cidade':'mapa');}
   else if((e.key==='c'||e.key==='C')&&started&&view==='cidade')camLivre();
   else if(started&&view==='cidade'&&'ArrowLeft ArrowRight ArrowUp ArrowDown a A d D w W s S'.split(' ').includes(e.key)){e.preventDefault();const v=22/PX.S*2,k=e.key.toLowerCase();camMove(k==='arrowleft'||k==='a'?-v:k==='arrowright'||k==='d'?v:0,k==='arrowup'||k==='w'?-v/2:k==='arrowdown'||k==='s'?v/2:0);}
