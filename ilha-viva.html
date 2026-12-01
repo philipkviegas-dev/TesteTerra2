@@ -6580,6 +6580,12 @@ function pxNuvens(g,t,hr,rain,seed){const noite=hr>=20||hr<5,dusk=(hr>=17&&hr<20
   g.fillStyle=noite?'rgba(0,10,40,.14)':'rgba(10,40,70,.16)';
   for(const [x,y,w,h] of cs){const sx=x+16,sy=y+30;g.fillRect(sx+3|0,sy+h|0,w-6,2);g.fillRect(sx|0,sy+h+2|0,w,h-1);g.fillRect(sx+5|0,sy+h*2+1|0,w-10,2);}
   for(const [x,y,w,h] of cs){const X=x|0,Y=y|0;g.fillStyle=baixo;g.fillRect(X+2,Y+h,w-4,2);g.fillStyle=meio;g.fillRect(X,Y+2,w,h-1);g.fillRect(X+4,Y+h-1,w-9,2);g.fillStyle=topo;g.fillRect(X+5,Y,w>>1,4);g.fillRect(X+(w>>1)+2,Y+2,(w>>1)-6,3);g.fillRect(X+2,Y+4,w-8,2);g.fillRect(X+(w>>2),Y-2,w>>2,2);}}
+// luz do ciclo dia/noite: amanhecer rosado, meio-dia limpo, pôr do sol dourado e roxo, noite azul-escura
+function pxLuzDia(hr){const L=(a,b,f)=>a+(b-a)*f,mix=(A,B,f)=>A.map((v,i)=>L(v,B[i],f));
+  const K=[[0,[8,16,64,.52]],[5,[16,24,84,.46]],[6,[255,140,110,.3]],[7.5,[255,200,150,.12]],[9,[255,240,210,0]],[16,[255,235,190,0]],[17.5,[255,170,80,.2]],[19,[220,90,90,.3]],[20,[90,50,120,.4]],[21.5,[10,20,70,.5]],[24,[8,16,64,.52]]];
+  let c=K[0][1];for(let i=1;i<K.length;i++)if(hr<=K[i][0]){const a=K[i-1],b=K[i];c=mix(a[1],b[1],(hr-a[0])/(b[0]-a[0]));break;}
+  if(c[3]<.01)return;ctx.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${c[3].toFixed(3)})`;ctx.fillRect(0,0,W,H);
+  if(c[3]>.15){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${c[0]*.5|0},${c[1]*.5|0},${c[2]*.8|0},${(c[3]*.5).toFixed(3)})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}
 function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
   const g=PX.g,pal=BIO_PAL[s.bio]||BIO_PAL.campo;
@@ -6646,7 +6652,7 @@ function drawPix(t,ar,res){
   // palco
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(PX.cv,0,0,PX.LW*PX.S,PX.LH*PX.S);ctx.restore();
   // luz do dia, chuva, rótulos (em resolução cheia, por cima)
-  const dk=hr<5||hr>21?.5:hr<7?.25:hr>19?.3:0;if(dk){ctx.fillStyle=`rgba(10,20,70,${dk})`;ctx.fillRect(0,0,W,H);}
+  pxLuzDia(hr);
   if(typeof chovendo==='function'&&chovendo()){ctx.fillStyle='rgba(60,80,110,.22)';ctx.fillRect(0,0,W,H);ctx.strokeStyle='rgba(215,235,255,.75)';ctx.lineWidth=2;ctx.beginPath();const tt=t/12;for(let i=0;i<110;i++){const x=(i*97.3+tt*1.2)%W,y=(i*53.7+tt*9)%H;ctx.moveTo(x,y);ctx.lineTo(x-3,y+9);}ctx.stroke();}
   if(se==='Inverno'){ctx.fillStyle='#fff';for(let i=0;i<QN(40);i++){const x=(i*173+t/18*(1+i%3*.4))%W,y=(i*97+t/9*(1+i%4*.3))%H;ctx.fillRect(x,y,3,3);}}
   ctx.textAlign='center';ctx.font='700 11px "Baloo 2",sans-serif';ctx.lineJoin='round';
