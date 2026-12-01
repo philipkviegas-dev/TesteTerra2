@@ -6577,7 +6577,7 @@ function pxDoca(x,y,ax,n,v,t,night,se){
   pxR(bx-5,by+3,10,1,'rgba(255,255,255,.35)');}
 // penhasco: platô de rocha com paredão estratificado, topo de relva, cipós, arbustos e uma ave
 function pxPenhasco(bx,by,se,t){
-  const frio=se==='Inverno',top=frio?'#eaf2f6':'#7fcf5a',top2=frio?'#dce8ee':'#6fbf4d',H=15;
+  const frio=se==='Inverno',top=frio?'#eaf2f6':'#7fcf5a',top2=frio?'#dce8ee':'#6fbf4d',H=21;
   pxR(bx-18,by-1,36,4,'rgba(0,0,0,.18)');
   // paredão em duas faces (esquerda clara, direita escura) com base em degraus
   for(let k=0;k<H;k++){const y=by-H+1+k,sh=Math.round(k*.15);pxR(bx-14+sh,y,14-sh,1,k%4===3?'#8e8a82':(k%7===5?'#b9b5ac':'#a8a39a'));pxR(bx,y,14-sh,1,k%4===3?'#55514b':(k%7===5?'#7a766f':'#6f6b64'));}
