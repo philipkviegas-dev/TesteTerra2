@@ -6475,8 +6475,8 @@ function pxRuns(s){const runs=[];
     for(let q=0;q<=n;q++){const i=ax==='j'?f:q,j=ax==='j'?q:f,ok=q<n&&pxIn(i,j)&&s.rd[pxIdx(i,j)]>0&&s.rd[pxIdx(i,j)]<=s.rb;
       if(ok){if(!cur)cur={ax,f,a:q,b:q};cur.b=q;}else if(cur){if(cur.b-cur.a>=3)runs.push(cur);cur=null;}}}
   s.runs=runs;return runs;}
-function pxCar(x,y,k,tier){
-  if(tier>=2){const c=['#d62b26','#e8c85a','#3f6fa8','#f2ead6','#2f9a5a','#7a4aa0','#ff8a3a'][k%7];pxR(x-3,y-3,6,2,c);pxR(x-2,y-4,4,1,pxMix(c,'#ffffff',.4));pxR(x-1,y-4,2,1,'#bfe3f5');pxR(x-3,y-1,1,1,'#222222');pxR(x+2,y-1,1,1,'#222222');}
+function pxCar(x,y,k,tier,night){const fw=(k&1)?1:-1;if(night&&tier>=2){pxR(x+fw*4-1,y-2,3,1,'rgba(255,240,170,.28)');pxR(x+fw*6-1,y-2,3,1,'rgba(255,240,170,.16)');}
+  if(tier>=2){const c=['#d62b26','#e8c85a','#3f6fa8','#f2ead6','#2f9a5a','#7a4aa0','#ff8a3a'][k%7];pxR(x-3,y-3,6,2,c);pxR(x-2,y-4,4,1,pxMix(c,'#ffffff',.4));pxR(x-1,y-4,2,1,'#bfe3f5');pxR(x-3,y-1,1,1,'#222222');pxR(x+2,y-1,1,1,'#222222');pxR(x+(fw>0?2:-3),y-3,1,1,night?'#fff6c0':'#f6f2d8');pxR(x+(fw>0?-3:2),y-3,1,1,night?'#ff4a3a':'#a02a24');}
   else{pxR(x-3,y-3,5,2,'#8a5e34');pxR(x-3,y-4,5,1,'#e0c050');pxR(x-3,y-1,1,1,'#3b2f2a');pxR(x+1,y-1,1,1,'#3b2f2a');pxR(x+3,y-4,2,2,'#6b4724');}}
 const PX_CLIMA={campo:{w:['#f0e2c0','#d4c39a'],r:['#d96a4c','#3f6fa8','#8a5a3c','#d9a03a','#7a4aa0']},
   deserto:{w:['#e8c88f','#c9a56e'],r:['#d8b07a','#c99a62'],flat:1},
@@ -6607,7 +6607,7 @@ function drawPix(t,ar,res){
     items.push({d:i+j+.45,f:()=>pxPoste(x,y,pxTier(),night,t,i)});
     if(pxTier()>=3&&rg<=2){const [x2,y2]=pxP(i-.4,j-.4);items.push({d:i+j-.45,f:()=>pxSemaforo(x2,y2,t,i+j)});}}}
   // carros e carroças nas ruas
-  {const tier=pxTier(),nh=s.houses.length;if(tier>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nc=Math.min(tier>=2?18:7,nh>>1);for(let k=0;k<nc;k++){const rn=runs[(k*5+1)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=(tier>=2?1.6:.55)*(1+(k%3)*.25),p=(((t/1000*sp*dir+k*3.7)%len)+len)%len+rn.a,off=dir*.2,ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.35,f:()=>pxCar(x,y,k,tier)});}}}}
+  {const tier=pxTier(),nh=s.houses.length;if(tier>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nc=Math.min(tier>=2?18:7,nh>>1);for(let k=0;k<nc;k++){const rn=runs[(k*5+1)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=(tier>=2?1.6:.55)*(1+(k%3)*.25),p=(((t/1000*sp*dir+k*3.7)%len)+len)%len+rn.a,off=dir*.2,ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.35,f:()=>pxCar(x,y,k,tier,night)});}}}}
   // bichos e pedestres minúsculos nas ruas (só enfeite): cães, gatos, pombos e gente a pé
   {const nh=s.houses.length;if(pxTier()>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nb=Math.min(14,nh>>1);for(let k=0;k<nb;k++){const rn=runs[(k*7+3)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=[.22,.3,.12,.4][k%4],p=(((t/1000*sp*dir+k*5.3)%len)+len)%len+rn.a,off=dir*(.38+(k%3)*.04),ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.4,f:()=>pxBicho(x,y,k,t,dir)});}}}}
   // gente
