@@ -6355,6 +6355,7 @@ function pxGround(r,s,se){
     if(neigh)dia(x,y,t===1?'#c9b57a':t===3?'#6f6a62':'#5f8a3f',2);
     dia(x,y,c,0);
     if(t===2&&hv>.7&&!inv){g.fillStyle=pxMix(c,'#000000',.2);g.fillRect(x-2+((hv*50)|0)%5,y-1+((hv*30)|0)%3,1,1);}
+    if(t===2&&hv>.3&&hv<.46&&!pth.has(i+','+j)){const tx=x-3+((hv*97)|0)%6,ty=y-1+((hv*53)|0)%3;g.fillStyle=inv?'#dfe8ee':pxMix(c,'#ffffff',.22);g.fillRect(tx,ty,1,2);g.fillRect(tx+2,ty,1,2);g.fillStyle=inv?'#c5d2dc':pxMix(c,'#000000',.18);g.fillRect(tx+1,ty+1,1,1);}
     if(t===2&&hv<.08&&!inv){g.fillStyle=['#ff8fb1','#fff27a','#ffffff'][((hv*100)|0)%3];g.fillRect(x+1,y,1,1);}
     if(t===4){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x-2+((hv*10)|0)%4,y,3,1);}
     if(t===2&&pth.has(i+','+j)&&has('abrigo')){dia(x,y,inv?'#d9d2c2':'#c9b88c',0);if(wide)dia(x,y,inv?'#e4ddce':'#d8c9a0',0);}
