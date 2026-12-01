@@ -290,6 +290,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
 //   [S56] CIDADE ESTILO SIMCITY (ruas em grade, lotes por zona, carros; clima, época, classe e andares)
 //   [S57] PROPRIEDADE (terra, casa, fazenda, pasto, prédio, agropecuária; compra, aluguel, especulação, hipoteca, bens financiados; leis visíveis no Livro) — fica depois de finResumo
 //   [S58] TERMAS, ESTUFA E SALINA (3 obras com sprites por clima/época/dono, uso pelos habitantes: banhar/estufar/salgar/zelar; dono, perdas e Livro) — fica antes de PXS_IDS
+//   [S59] MEDO DO DESCONHECIDO (perigo cresce com a distância do acampamento; fogo/abrigo/grupo/familiaridade reduzem; quem teme fica perto, constrói defesa e se junta ao anoitecer) — fica antes de decide()
 //   [S53] CIDADE ISOMÉTRICA 2.5D (câmera fixa, segue um habitante, entra nos prédios)
 //   [S52] SENTIMENTOS entre pessoas (amizade, inveja, ciúme, desprezo...) e opinião sobre governo/economia
 //   [S51] CASAS (nomes de família), DINASTIAS, LINHA DO TEMPO, RESUMO DAS ERAS E
@@ -800,9 +801,35 @@ function hurt(n,days,reason){n.hurt=Math.max(n.hurt,days);log('',`🤕 ${N(n)} $
 // =====================================================================
 function setTask(n,task,place,action,bubble){
   n.why='';n.seek=null;
-  if(task.startsWith('atividade:')){const a=ACTIVITIES[task.slice(10)];place=a.place||R(Object.keys(PLACES));}
+  if(task.startsWith('atividade:')){const a=ACTIVITIES[task.slice(10)];place=a.place||explorarLugar(n);}
   if(!PLACES[place])place='centro';
+  if(medoFora(n,task,place)){task='parado';place='centro';action='com medo de ir tão longe; fica perto do acampamento';bubble='😨';n.why='tem medo do que há lá fora e quer se proteger';}
   n.task=task;n.target=place;n.action=action;n.bubble=bubble;n.timer=0;n.tx=null;
+}
+// =====================================================================
+// [S59] MEDO DO DESCONHECIDO — lá fora é perigoso; quanto mais longe do acampamento, mais medo
+//   o medo cai com fogo, abrigo, lança, leis, grupo e FAMILIARIDADE (voltar vivo de lá); cresce com a noite, sustos e tensão
+//   quem tem medo fica perto, quer proteger a tribo (construir) e se junta aos outros ao anoitecer
+// =====================================================================
+function perigoFora(id){const p=PLACES[id],c=PLACES.centro;if(!p||id==='centro')return 0;return Math.min(1.3,Math.pow(Math.hypot(p.x-c.x,p.y-c.y)/(450*WS),1.6));}
+function abrigoSeg(){let s=0;if(has('fogo'))s+=.35;if(has('abrigo'))s+=.2;if(has('lanca'))s+=.15;if(has('ferramentas'))s+=.05;if(has('leis'))s+=.1;if(has('metalurgia'))s+=.1;if(has('muralha')||has('livros'))s+=.05;return Math.min(1,s);}
+function fearIdx(n,place,perigo){
+  const pf=perigo!=null?perigo:perigoFora(place);if(pf<=0||n.isChild)return 0;
+  let f=pf*(1.1-abrigoSeg())*(1.2-.6*T(n,'coragem'));
+  if(place)f*=1-Math.min(.6,((n.fam&&n.fam[place])||0)/20);
+  if(isNight())f*=1.8;
+  const susto=n.alerta!=null&&day-n.alerta<10?1.25:1;f*=susto*(1+Math.min(60,world.tension||0)/200);
+  if(place&&NPCS.filter(o=>o!==n&&o.target===place).length>=2)f*=.6;
+  return Math.max(0,Math.min(1.5,f));
+}
+function medoGeral(n){return Math.max(0,(1.15-abrigoSeg())*(1.1-.5*T(n,'coragem'))*(1+Math.min(60,world.tension||0)/200));}
+function explorarLugar(n){const ks=Object.keys(PLACES).filter(k=>!PLACES[k].home&&k!=='centro');let tot=0;const w=ks.map(k=>{const x=1/(.15+fearIdx(n,k)*2);tot+=x;return x;});let r=Math.random()*tot;for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0)return ks[i];}return ks[ks.length-1]||'centro';}
+function medoFora(n,task,place){
+  if(n.isChild||n.cmd||n.preso||!n.needs||n.needs.fome<20)return false;
+  if(!(task.startsWith('atividade:')||task.startsWith('vida:')||task==='encontro'||task==='socializar'))return false;
+  const f=fearIdx(n,place);if(f<=.15||Math.random()>Math.min(.9,f*1.5))return false;
+  if(n._medoDia!==day){n._medoDia=day;try{log('info',`😨 ${n.name} não quis se afastar do acampamento: tem medo do que há lá fora`,[n.id]);}catch(e){}}
+  return true;
 }
 function decide(n){
   if(n.isChild)return childDecide(n);
@@ -925,11 +952,15 @@ function scoreDecide(n){
     if(k==='construir'&&gk('casa')){v+=25;why=why||'quer melhorar a própria casa';}
     if(m.luto>.3)v-=12*m.luto;
     if(medo>.35&&(k==='cacar'||k==='explorar')){v-=16*medo*(1-Math.max(0,cor)*.7);why=why||'tem muito a perder e prefere não se arriscar';}
+    {const pl=ACTIVITIES[k].place,fx=fearIdx(n,pl||null,pl?null:.45);
+      if(fx>0){v-=46*fx*(n.food<2?.75:1);if(fx>.25)why=why||'tem medo de se afastar do acampamento';}
+      if(k==='construir'){const gm=medoGeral(n);v+=22*gm;if(gm>.55)why=why||'tem medo do que há lá fora e quer proteger a tribo';}}
     v*=.85;
     if(q){const i=MENTE_ACTS.indexOf(k);if(i>=0){v+=(q[i]-qm)*28;qs.push([k,q[i]]);}}
     if(!why){if(ACTIVITIES[k].food&&n.food<2)why='está sem comida guardada';else if(n.liking[k]>25)why=`gosta de ${verb(k)}`;else if(n.skill[k]>40)why=`é bom(a) em ${verb(k)}`;else why=`resolveu ${verb(k)}`;}
     add('ativ:'+k,v,why);
   }
+  if((h>=16||h<6)&&!n.isChild){const gm=medoGeral(n);if(gm>.4)add('juntos',8+34*gm*(isNight()?1:.6),'tem medo do escuro e prefere ficar junto dos outros');}
   if(q){qs.sort((a,b)=>b[1]-a[1]);n.menteTop=qs.slice(0,3).map(x=>x[0]);}
   if(AI_LIVRE){const fw=freeWill(n,S);if(fw){for(const k in hab)hab[k]*=.97;LEARN.menteMark(n,fw.k,q);n.neural=(n.neural||0)+1;return doPick(n,fw,m);}}
   const mx=Math.max(...S.map(s=>s.v));let tot=0;for(const s of S)tot+=(s.e=Math.exp((s.v-mx)/AI_TEMP));
@@ -942,6 +973,7 @@ function doPick(n,s,m){
   const go=(task,place,action,bubble)=>{setTask(n,task,place,action,bubble);n.why=s.why;};
   const k=s.k,nd=n.needs;
   if(k.startsWith('vida:')){const V=VIDA[k.slice(5)],o=s.o||null;let place=V.place;if(Array.isArray(place))place=R(place);if(o&&PLACES[o.target])place=o.target;go(k,place,V.verb(o),V.e);n.vid=o?o.id:null;if(o&&o.esp)n.espQ=o.esp;return;}
+  if(k==='juntos')return go('parado','centro','junto dos outros, de olho no escuro','😨');
   if(k==='dormir')return go('dormir',n.home,'tirando um cochilo','🥱');
   if(k==='parado')return go('parado',n.home,m.luto>.3?'quieto(a), de luto':'descansando a cabeça','😶');
   if(k==='comer')return go('comer','centro','indo comer da reserva da tribo','🍖');
@@ -1796,6 +1828,7 @@ function doActivity(n,k){
   let chance=0.45+n.skill[k]/200+0.15*T(n,'diligencia')+(has('ferramentas')&&['coletar','cacar','lascar','construir'].includes(k)?0.1:0)-(k==='cacar'&&!has('lanca')?0.2:0);
   if(world.droughtUntil>day&&A.food)chance-=0.15;
   heat(k,1);
+  {const pl=n.target;if(PLACES[pl]){n.fam=n.fam||{};n.fam[pl]=Math.min(14,(n.fam[pl]||0)+1);if(perigoFora(pl)>.3&&Math.random()<.2)shape(n,'coragem',1,'voltou vivo de longe');}}
   if(Math.random()<chance){
     if(A.food){const y=Math.max(1,Math.round(A.food*(has('ferramentas')?1.3:1)*(k==='pescar'&&has('barcos')?1.5:1)*lugMul(A.place)*(k==='pescar'?({seco:.4,alagado:.6})[lugEst('rio')]||1:1)));gainFood(n,y,false);}
     if(A.kp)world.kp+=A.kp*(1+n.skill[k]/150)*(1+0.4*T(n,'curiosidade'))*(n.isChild?0.5:1);
