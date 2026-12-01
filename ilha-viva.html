@@ -6230,7 +6230,7 @@ function pxState(r){let s=PX.st.get(r.id);if(s)return s;
   for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){const k=pxIdx(i,j);if(s.ty[k]!==2)continue;const x=i*PXU+10,y=j*PXU+10;
     let dd=D*(res.floresta===false?.6:1.2);if(near(x,y,PLACES.floresta,150))dd+=.30;if(near(x,y,PLACES.mata,120))dd+=.18;
     if(near(x,y,PLACES.centro,75)||near(x,y,PLACES.casaA,55)||near(x,y,PLACES.casaB,55)||near(x,y,PLACES.casaC,55)||near(x,y,PLACES.campo,70)||near(x,y,PLACES.praia,50)||near(x,y,PLACES.colina,60)||near(x,y,PLACES.pedras,50))dd*=.12;
-    if(pxH(i,j,seed+5)<dd){const kind=bio==='deserto'?3:bio==='selva'||near(x,y,PLACES.mata,120)||bio==='praia'?(pxH(i,j,seed+6)<.7?2:0):(bio==='tundra'||bio==='neve'||bio==='montanha'||(bio==='floresta'&&pxH(i,j,seed+7)<.4))?1:0;
+    if(pxH(i,j,seed+5)<dd){const kind=pxKind(bio,near(x,y,PLACES.mata,120),pxH(i,j,seed+6),pxH(i,j,seed+7));
       s.trees.push({i,j,kind,st:0,t0:0});s.occ[k]=1;}}
   // as 3 casas-base (onde cada grupo mora desde o começo)
   ['casaA','casaB','casaC'].forEach(id=>{const p=PLACES[id];s.houses.push({i:Math.round(p.x/PXU-.5),j:Math.round(p.y/PXU-.5),lv:0,prog:1,hub:id,at:-99});});
@@ -6288,14 +6288,56 @@ const pxR=(x,y,w,h,c)=>{PX.g.fillStyle=c;PX.g.fillRect(Math.round(x),Math.round(
 const pxP=(i,j,z)=>[Math.round((i-j)*6-PX.cx+PX.LW/2),Math.round((i+j)*3-PX.cy+PX.LH/2-(z||0))];
 function pxTri(bx,top,wb,h,cl,cr){for(let k=0;k<h;k++){const w=Math.max(2,Math.round(wb*(k+1)/h)),hw=w>>1;pxR(bx-hw,top+k,hw,1,cl);pxR(bx,top+k,w-hw,1,cr);}}
 function pxMix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');}
-function pxTreeSpr(bx,by,t,pal,se){
+// espécie da árvore por bioma (só visual): 0 copa redonda, 1 pinheiro, 2 palmeira, 3 cacto, 4 baobá, 5 bambu, 6 árvore seca, 7 carvalho largo, 8 acácia
+function pxKind(bio,mata,a,b){
+  if(bio==='deserto')return a<.62?3:6;
+  if(bio==='selva')return a<.62?2:a<.88?5:0;
+  if(bio==='praia')return a<.85?2:0;
+  if(mata&&bio!=='neve'&&bio!=='tundra'&&bio!=='montanha')return a<.7?2:0;
+  if(bio==='savana')return a<.4?8:a<.55?4:a<.7?6:0;
+  if(bio==='tundra')return a<.5?1:a<.8?6:0;
+  if(bio==='neve')return a<.86?1:6;
+  if(bio==='montanha')return a<.65?1:a<.78?6:0;
+  if(bio==='floresta')return a<.4?1:b<.5?7:0;
+  return b<.3?7:0; // campo e colina
+}
+function pxTreeSpr(bx,by,t,pal,se,bio){
   const c1=se==='Outono'?pxMix(pal.tree,'#d9822b',.7):se==='Inverno'?pxMix(pal.tree,'#e8f0f4',.55):pal.tree,c2=se==='Outono'?pxMix(pal.tree2,'#e8b03a',.7):se==='Inverno'?pxMix(pal.tree2,'#ffffff',.75):pal.tree2;
   if(t.st===1){pxR(bx-2,by-2,4,2,'#8a5e34');pxR(bx-1,by-3,2,1,'#d3a972');pxR(bx+3,by-1,3,1,'#6b4724');return;}
   if(t.st===2){pxR(bx,by-3,1,3,c1);pxR(bx-1,by-4,3,1,c2);return;}
   pxR(bx-3,by-1,7,2,'rgba(0,0,0,.14)');
-  if(t.kind===1){pxR(bx-1,by-3,2,3,'#6b4a2a');pxR(bx-4,by-6,8,3,c1);pxR(bx-3,by-9,6,3,c1);pxR(bx-2,by-12,4,3,c1);pxR(bx-1,by-14,2,2,c2);pxR(bx-3,by-9,2,1,c2);pxR(bx-2,by-12,1,1,c2);}
-  else if(t.kind===2){pxR(bx,by-9,1,9,'#8a5e34');pxR(bx-5,by-10,11,1,c1);pxR(bx-4,by-11,3,1,c2);pxR(bx+2,by-11,3,1,c2);pxR(bx-6,by-9,2,1,c1);pxR(bx+5,by-9,2,1,c1);pxR(bx-1,by-12,3,1,c1);}
-  else if(t.kind===3){pxR(bx-1,by-9,2,9,'#4c8a45');pxR(bx-3,by-6,2,1,'#4c8a45');pxR(bx-3,by-8,1,3,'#4c8a45');pxR(bx+1,by-5,2,1,'#4c8a45');pxR(bx+2,by-7,1,3,'#4c8a45');}
+  const hv0=((t.i*7+t.j*13)&7),neve=se==='Inverno'||bio==='neve'||bio==='tundra';
+  if(t.kind===1){ // pinheiro em andares: lado claro à esquerda, escuro à direita, ponta com neve no frio
+    const dk=pxMix(c1,'#000000',.3),h=hv0&1?4:3;pxR(bx-1,by-3,2,3,'#5a3d22');pxR(bx,by-3,1,3,'#46301a');
+    for(let k=0;k<h;k++){const w=10-k*2-(h===3?0:1),top=by-5-k*3-(k?0:0);pxTri(bx,top-3,w,5,c2,c1);pxR(bx-(w>>1),top+1,w,1,dk);if(neve){pxR(bx-1,top-3,2,1,'#ffffff');pxR(bx-(w>>1)+1,top-1+(k?0:0),1,1,'#f2f6fa');}}
+    pxR(bx,by-5-h*3-1,1,1,c2);}
+  else if(t.kind===2){ // palmeira com tronco curvo, folhas caídas e cocos
+    const lean=hv0&1?1:-1,tx=bx+lean*2,ty=by-11;pxR(bx,by-4,2,4,'#8a5e34');pxR(bx+lean*.5,by-8,2,4,'#a9794a');pxR(bx+lean,by-10,2,3,'#8a5e34');pxR(bx+1,by-3,1,1,'#6b4724');pxR(bx+lean*.5,by-6,2,1,'#6b4724');
+    const fr=[[-6,1],[6,1],[-4,-2],[4,-2],[-3,3],[3,3],[0,-3]];fr.forEach(([dx,dy],q)=>pxLine(tx,ty,tx+dx,ty+dy,q&1?c2:c1));pxR(tx-5,ty+2,1,1,c1);pxR(tx+5,ty+2,1,1,c2);pxR(tx-1,ty+1,2,1,'#6b4724');pxR(tx,ty+2,1,1,'#5a3a1a');}
+  else if(t.kind===3){ // cacto com braços, sombra, espinhos e flor
+    const a='#5fa44f',b='#3f7a38',d=hv0&1;pxR(bx-1,by-11,2,11,a);pxR(bx+1,by-11,1,11,b);pxR(bx-1,by-12,3,1,a);
+    const ah=d?5:7;pxR(bx-4,by-ah-2,1,4,a);pxR(bx-4,by-ah+1,4,1,a);pxR(bx-3,by-ah-3,1,1,a);
+    pxR(bx+2,by-ah-3+(d?2:0),1,5,b);pxR(bx+2,by-ah+1,2,1,b);pxR(bx+3,by-ah-2+(d?2:0),1,1,b);
+    pxR(bx-1,by-8,1,1,'#d8f0a8');pxR(bx,by-5,1,1,'#d8f0a8');if(hv0<3){pxR(bx,by-13,1,1,'#ff7ab0');}}
+  else if(t.kind===4){ // baobá: tronco de garrafa e copa pequena e rala no alto
+    const ws=[7,7,8,8,8,7,7,6,5,4,4];for(let k=0;k<ws.length;k++){const w=ws[k],hw=w>>1;pxR(bx-hw,by-k-1,hw,1,'#b49474');pxR(bx,by-k-1,w-hw,1,'#8a6c50');}
+    pxR(bx-2,by-6,1,1,'#6e5238');pxR(bx+1,by-3,1,1,'#6e5238');pxR(bx-3,by-9,1,1,'#cdb08c');
+    pxR(bx-6,by-13,3,2,c1);pxR(bx-3,by-15,3,3,c1);pxR(bx,by-14,4,3,c1);pxR(bx+3,by-13,3,2,c1);pxR(bx-2,by-16,2,1,c2);pxR(bx-5,by-14,2,1,c2);pxR(bx+1,by-15,2,1,c2);pxR(bx-2,by-12,1,1,'#8a6c50');pxR(bx+2,by-12,1,1,'#8a6c50');}
+  else if(t.kind===5){ // touceira de bambu com nós e folhas
+    const g1='#9acb52',g2='#7fb53a',n=hv0&1?4:3;for(let q=0;q<n;q++){const x=bx-3+q*2,h=10+((q*5+hv0)%4);pxR(x,by-h,1,h,q&1?g2:g1);for(let y=by-2;y>by-h;y-=3)pxR(x,y,1,1,'#4f7a22');pxR(x-1,by-h+1,1,1,c1);pxR(x+1,by-h,2,1,c2);pxR(x-1,by-h+3,2,1,c1);pxR(x+1,by-h+4,1,1,c2);}
+    pxR(bx-4,by,8,1,'#2f6a30');}
+  else if(t.kind===6){ // árvore seca: galhos nus, neve nos galhos no frio
+    const tc='#6b5a48',tl='#8a7a64';pxR(bx-1,by-8,2,8,tc);pxR(bx-1,by-8,1,8,tl);pxR(bx-2,by-1,4,1,tc);
+    pxLine(bx,by-8,bx-4,by-12,tc);pxLine(bx,by-7,bx+4,by-11,tc);pxLine(bx,by-5,bx-3,by-8,tc);pxLine(bx,by-10,bx+1,by-13,tc);pxLine(bx+3,by-10,bx+5,by-9,tc);
+    if(neve){pxR(bx-5,by-13,2,1,'#ffffff');pxR(bx+4,by-12,2,1,'#ffffff');pxR(bx,by-14,1,1,'#ffffff');}else if(hv0<4){pxR(bx-4,by-13,1,1,'#b89a45');pxR(bx+4,by-12,1,1,'#a98a3a');}}
+  else if(t.kind===7){ // carvalho largo de copa em três tufos
+    const dk=pxMix(c1,'#000000',.25);pxR(bx-1,by-6,3,6,'#6b4a2a');pxR(bx+1,by-6,1,6,'#4a3320');pxR(bx-3,by-1,2,1,'#6b4a2a');
+    pxR(bx-7,by-10,6,4,c1);pxR(bx+1,by-10,7,4,c1);pxR(bx-5,by-14,10,5,c1);pxR(bx-3,by-16,6,2,c1);pxR(bx-7,by-7,15,1,dk);pxR(bx-5,by-9,11,1,dk);
+    pxR(bx-4,by-15,3,1,c2);pxR(bx-5,by-13,3,2,c2);pxR(bx-6,by-10,2,1,c2);pxR(bx+2,by-12,2,1,c2);pxR(bx+4,by-11,1,1,dk);
+    if(se==='Primavera'&&hv0<5){pxR(bx-3,by-12,1,1,'#ffb3cf');pxR(bx+3,by-10,1,1,'#fff');pxR(bx+1,by-14,1,1,'#ffb3cf');}else if(se==='Verão'&&hv0<3){pxR(bx-4,by-9,1,1,'#e03a2a');pxR(bx+4,by-8,1,1,'#f0c24a');}}
+  else if(t.kind===8){ // acácia: copa achatada em guarda-chuva
+    const dk=pxMix(c1,'#000000',.25);pxR(bx,by-5,1,5,'#6b4a2a');pxR(bx-1,by-6,1,2,'#6b4a2a');pxR(bx+1,by-8,1,3,'#5a3d22');pxR(bx-4,by-9,3,1,'#6b4a2a');
+    pxR(bx-8,by-11,16,2,c1);pxR(bx-6,by-13,12,2,c1);pxR(bx-3,by-14,6,1,c2);pxR(bx-7,by-13,3,1,c2);pxR(bx-7,by-9,14,1,dk);pxR(bx-5,by-10,10,1,dk);pxR(bx+3,by-12,2,1,c2);}
   else{pxR(bx-1,by-5,2,5,'#6b4a2a');pxR(bx-3,by-13,6,1,c2);pxR(bx-4,by-12,8,4,c1);pxR(bx-3,by-8,6,2,c1);pxR(bx-3,by-12,3,2,c2);
     const dk=pxMix(c1,'#000000',.22),hv=((t.i*7+t.j*13)&7);pxR(bx-4,by-9,8,1,dk);pxR(bx-3,by-8,6,1,dk);pxR(bx,by-5,1,3,'#4a3320');
     if(se==='Primavera'&&hv<5){pxR(bx-3,by-11,1,1,'#ffb3cf');pxR(bx+1,by-10,1,1,'#ffffff');pxR(bx+2,by-12,1,1,'#ffb3cf');pxR(bx-1,by-9,1,1,'#ffffff');}
@@ -6582,7 +6624,7 @@ function drawPix(t,ar,res){
   for(const f of s.fields){items.push({d:f.i+f.j,f:()=>{for(let q=0;q<1;q++){const [x,y]=pxP(f.i+q,f.j);const fl=has('agricultura');g.fillStyle='#8a6a3f';for(let k=0;k<6;k++)g.fillRect(x-[1,3,5,5,3,1][k],y-3+k,[1,3,5,5,3,1][k]*2,1);g.fillStyle=((f.i+f.j)&1)?'#9acb4a':'#b0d65a';g.fillRect(x-3,y-1,6,1);g.fillRect(x-1,y-2,2,1);g.fillRect(x-1,y+1,2,1);}}});}
   // árvores/tocos
   const vis=(x,y)=>x>-20&&x<PX.LW+20&&y>-20&&y<PX.LH+30;
-  for(const tr of s.trees){const [x,y]=pxP(tr.i,tr.j);if(!vis(x,y))continue;items.push({d:tr.i+tr.j+.2,f:()=>pxTreeSpr(x,y,tr,pal,se)});}
+  for(const tr of s.trees){const [x,y]=pxP(tr.i,tr.j);if(!vis(x,y))continue;items.push({d:tr.i+tr.j+.2,f:()=>pxTreeSpr(x,y,tr,pal,se,s.bio)});}
   for(const ru of s.ruins){const [x,y]=pxP(ru.i,ru.j);if(!vis(x,y))continue;items.push({d:ru.i+ru.j+1,f:()=>{pxR(x-6,y-2,4,3,'#8e939c');pxR(x+1,y-3,5,3,'#6f6a62');pxR(x-2,y,6,2,'#a89d8a');}});}
   // casas
   s.houses.forEach((h,q)=>{const [x,y]=pxP(h.i,h.j);if(!vis(x,y))return;items.push({d:h.i+h.j+.5,f:()=>pxLot(x,y,h,night,q,t,has('fogo')&&h.prog>=1,s,se)});
