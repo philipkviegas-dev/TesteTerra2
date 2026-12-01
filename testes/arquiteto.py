@@ -7,3 +7,6 @@ HAND+=[('uma barraquinha para vender legumes na feira','barraca'),('uma casa red
 ('um lugar para tomar cerveja à noite','taverna'),('quero uma padaria que faça pão quentinho','padaria'),('um lugar para dormir quando se viaja','pousada'),('um terreno para sepultar os que partiram','cemiterio'),
 ('uma praça verde com lago e bancos','parque'),('o prédio onde o prefeito governa a cidade','prefeitura'),('um palco para os atores encenarem','teatro'),('um lugar onde o trem para e os passageiros embarcam','estacao'),
 ('um casarão luxuoso para a família rica','mansao'),('ergue uma muralha grande','muralha'),('faz uma ferraria','ferraria'),('um banco para guardar moedas','banco')]
+HAND+=[('umas termas com água quente para relaxar','termas'),('uma fonte quente para o povo se banhar','termas'),('uma casa de banhos com vapor','termas'),('um spa de vidro com piscina','termas'),
+('uma estufa para plantar no inverno','estufa'),('um abrigo de vidro para as hortaliças crescerem o ano todo','estufa'),('uma horta coberta contra o frio','estufa'),('um viveiro de mudas coberto','estufa'),
+('tanques de sal na beira do mar','salina'),('uma mina de sal para conservar o peixe','salina'),('uma salina rosa no deserto','salina'),('um campo de evaporação para colher sal','salina')]

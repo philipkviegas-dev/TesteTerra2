@@ -146,6 +146,9 @@ A_ = {
  'teatro': ['um teatro','uma casa de espetáculos','um palco para peças','um teatro para as artes','uma casa de ópera','um auditório para apresentações','um palco coberto para atores','um teatro para encenar histórias','um anfiteatro coberto'],
  'estacao': ['uma estação de trem','uma estação ferroviária','uma plataforma de embarque','uma estação para os trens','um terminal de trens','uma estação com relógio','uma parada de locomotiva','uma estação para passageiros','uma gare'],
  'mansao': ['uma mansão','um casarão','um palacete','uma casa de rico','uma mansão com jardim','um solar da família nobre','uma residência luxuosa','uma casa enorme para a elite','um casarão com colunas'],
+ 'termas': ['umas termas','uma fonte de água quente','um banho termal','uma piscina de água quente','um onsen','uma casa de banhos','um balneário','uma banheira pública de água quente','um spa','uma sauna pública','termas romanas com colunas','uma nascente quente para relaxar','um lugar para se banhar e descansar','uma casa de banho com vapor'],
+ 'estufa': ['uma estufa','uma estufa de vidro','uma estufa para plantar no inverno','um abrigo de plantas','um viveiro coberto','uma casa de vegetação','uma estufa para cultivar o ano inteiro','uma horta coberta','um estufim de vime e palha','uma estufa com luz de cultivo','um jardim de inverno para plantar','uma cobertura para proteger a plantação do frio'],
+ 'salina': ['uma salina','tanques para fazer sal','um campo de evaporação de sal','uma mina de sal','uma salina na beira do mar','tanques de sal marinho','uma salina para conservar a comida','uma mina de sal-gema','uma planície de sal','um lugar para colher sal','viveiros de sal rosa no deserto','uma fábrica de sal'],
 }
 def arq_frases(base, n):
     out = {}; tent = 0
