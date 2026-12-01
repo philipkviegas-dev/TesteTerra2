@@ -6370,13 +6370,14 @@ function pxGround(r,s,se){
   const pal=BIO_PAL[s.bio]||BIO_PAL.campo,inv=se==='Inverno',out=se==='Outono';
   const rows=[1,3,5,5,3,1];
   const dia=(x,y,c,dy)=>{g.fillStyle=c;for(let k=0;k<6;k++)g.fillRect(x-rows[k],y-3+k+(dy||0),rows[k]*2,1);};
+  PX.shore=[];
   const pth=new Set(s.path.map(p=>p[0]+','+p[1])),wide=has('escrita');
   const cen=PLACES.centro,ci=Math.round(cen.x/PXU-.5),cj=Math.round(cen.y/PXU-.5),pr=has('abrigo')?(2+Math.min(3,isoLevel('centro')>>1)):0;
   // águas rasas: degradê turquesa que clareia perto da costa (fica no cache, por baixo da terra)
   {const lnd=(a,b)=>pxIn(a,b)&&s.ty[pxIdx(a,b)]!==0,SH=['','rgba(150,226,226,.62)','rgba(110,205,228,.45)','rgba(86,184,226,.28)'];
    for(let j=-3;j<PXM+3;j++)for(let i=-3;i<PXN+3;i++){if(lnd(i,j))continue;let dd=0;
      for(let r=1;r<=3&&!dd;r++){for(let b=-r;b<=r&&!dd;b++)for(let a=-r;a<=r;a++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;if(lnd(i+a,j+b)){dd=r;break;}}}
-     if(dd)dia((i-j)*6+PXGX,(i+j)*3+PXGY,SH[dd],0);}}
+     if(dd){dia((i-j)*6+PXGX,(i+j)*3+PXGY,SH[dd],0);if(dd===1)PX.shore.push([(i-j)*6+PXGX,(i+j)*3+PXGY,pxH(i,j,s.seed+5),lnd(i+1,j)||lnd(i,j+1)?1:0]);}}}
   for(let sum=0;sum<PXN+PXM-1;sum++)for(let i=Math.max(0,sum-PXM+1);i<=Math.min(PXN-1,sum);i++){const j=sum-i,k=pxIdx(i,j),t=s.ty[k];if(t===0)continue;
     const x=(i-j)*6+PXGX,y=(i+j)*3+PXGY,hv=pxH(i,j,s.seed+1);
     let c;if(t===1)c=hv<.5?pal.sand:pxMix(pal.sand,'#ffffff',.25);
@@ -6582,6 +6583,10 @@ function drawPix(t,ar,res){
   const wc=['#3f8fd0','#4a9bd9'];g.fillStyle=wc[0];g.fillRect(0,0,PX.LW,PX.LH);g.fillStyle=wc[1];
   for(let y=0;y<PX.LH;y+=4){const o=Math.round(Math.sin(t/900+y*.7)*3);for(let x=(y*7)%24+o;x<PX.LW;x+=24)g.fillRect(x,y,5,1);}
   pxGround(r,s,se);g.drawImage(PX.gc,Math.round(PX.LW/2-PX.cx-PXGX),Math.round(PX.LH/2-PX.cy-PXGY));
+  // espuma: onda que vai e volta na beira da água rasa
+  {const ox=Math.round(PX.LW/2-PX.cx-PXGX),oy=Math.round(PX.LH/2-PX.cy-PXGY);for(const q of PX.shore){const x=q[0]+ox,y=q[1]+oy;if(x<-8||x>PX.LW+8||y<-6||y>PX.LH+6)continue;
+    const w=Math.sin(t/650+q[2]*40),a=.3+.45*(w*.5+.5),d=Math.round(w*1.2);g.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')';
+    g.fillRect(x-3+d,y-1,3,1);g.fillRect(x+1-d,y,2,1);if(q[2]>.5)g.fillRect(x-1,y+1+(d>0?1:0),2,1);}}
   ISO.bld=[];ISO.scr.clear();const items=[];
   // roças
   for(const f of s.fields){items.push({d:f.i+f.j,f:()=>{for(let q=0;q<1;q++){const [x,y]=pxP(f.i+q,f.j);const fl=has('agricultura');g.fillStyle='#8a6a3f';for(let k=0;k<6;k++)g.fillRect(x-[1,3,5,5,3,1][k],y-3+k,[1,3,5,5,3,1][k]*2,1);g.fillStyle=((f.i+f.j)&1)?'#9acb4a':'#b0d65a';g.fillRect(x-3,y-1,6,1);g.fillRect(x-1,y-2,2,1);g.fillRect(x-1,y+1,2,1);}}});}
