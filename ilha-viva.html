@@ -3962,6 +3962,7 @@ function warTick(dt){const W=PXWAR;if(!W)return;W.t+=dt;
   if(!W.t1&&W.g.every(g=>g.duelWith))W.t1=W.t;if((W.t1&&W.t-W.t1>110)||W.t>600){W.d.forEach(n=>{n.duelWith=null;if(byId(n.id))decide(n);});PXWAR=null;try{W.cb();}catch(e){console.error(e);}}}
 // ---- briga de crime visual: o agressor anda até a vítima, os dois lutam alguns segundos e só então sai o efeito ----
 function crimeBriga(n,v){const k=armaMul(n,v);if(k<.85&&Math.random()<.4){hurt(n,6,`apanhou de ${v.name} ao tentar brigar`);crime(n,'agressão',v,`tentou bater em ${v.name} e apanhou`);return;}hurt(v,Math.round(8*k),`foi atacado(a) por ${n.name}`);crime(n,'agressão',v,`bateu em ${v.name}${armaP(n)>=1.7?' com '+ARMA_MAP[n.ar.a].n:''}`,k>=2.2);}
+function crimeAgressao(n,v,r){const k=armaMul(n,v);hurt(v,Math.round(16*k),`foi ferido(a) gravemente por ${n.name}`);if(k>=2.4&&canKill()&&Math.random()<.12){crime(n,'agressão',v,`feriu ${v.name} de propósito`,true);die(v,`ferimentos de ${ARMA_MAP[n.ar.a].n} (${n.name})`,r.name);return;}crime(n,'agressão',v,`feriu ${v.name} de propósito`,true);}
 const PXBRIGAS=[];
 function brigaScene(a,b,fx){
   const v=activeRegion();if(!v||!started||typeof view==='undefined'||view!=='cidade'||isNight()||PXBRIGAS.length>=3||PXWAR)return false;
@@ -4174,7 +4175,7 @@ function maldadeYear(){NPCS.forEach(n=>{if(n.preso&&!n._dead){if(day>=n.preso.at
    case 'roubo':if(v.food>0){v.food--;n.food++;}else world.reserva=Math.max(0,world.reserva-2);crime(n,'roubo',v,`roubou comida de ${v.name}`);break;
    case 'fofoca':m.slice(0,4).forEach(w=>relate(w,v,-6));crime(n,'calúnia',v,`espalhou mentiras sobre ${v.name}`);break;
    case 'briga':if(brigaScene(n,v,()=>{if(!n._dead&&!v._dead)crimeBriga(n,v);}))break;crimeBriga(n,v);break;
-   case 'agressao':{const k=armaMul(n,v);hurt(v,Math.round(16*k),`foi ferido(a) gravemente por ${n.name}`);if(k>=2.4&&canKill()&&Math.random()<.12){crime(n,'agressão',v,`feriu ${v.name} de propósito`,true);die(v,`ferimentos de ${ARMA_MAP[n.ar.a].n} (${n.name})`,r.name);break;}crime(n,'agressão',v,`feriu ${v.name} de propósito`,true);break;}
+   case 'agressao':if(brigaScene(n,v,()=>{if(!n._dead&&!v._dead)crimeAgressao(n,v,r);}))break;crimeAgressao(n,v,r);break;
    case 'incendio':world.reserva=Math.max(0,world.reserva-5);m.slice(0,2).forEach(w=>hurt(w,8,'se queimou num incêndio criminoso'));crime(n,'incêndio',null,`ateou fogo em ${r.name}`,true);
       {world.livros=world.livros||{};const ks=Object.keys(world.livros).filter(k=>k.startsWith(n.region+':'));if(ks.length&&Math.random()<0.6){const k=ks[Math.floor(Math.random()*ks.length)],f=FEITO[k.split(':')[1]];const au=world.livros[k].autor;delete world.livros[k];if(f){log('big',`🔥📕 O livro de ${au} sobre ${f.nome} queimou no incêndio.`,[n.id]);weekNote('feito',`o livro de ${au} sobre ${f.nome} queimou`);}}}break;
    case 'traicao':{const c=byId(n.partner);relate(c,n,-50);shape(c,'confianca',-4,'foi traído(a)');crime(n,'traição',c,`traiu ${c.name}`);break;}
