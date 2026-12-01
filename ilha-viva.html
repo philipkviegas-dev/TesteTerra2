@@ -643,7 +643,7 @@ async function loadGame(){
   Object.defineProperty(world,'reserva',{get(){const r=activeRegion();return r?r.reserva:0;},set(v){const r=activeRegion();if(r)r.reserva=v;},configurable:true});
   day=j.day;minutes=j.minutes;uid=j.uid;NPCS=j.npcs;NAMESET=null;DORM.importData(dorm);reindex();try{casasMigra();}catch(e){console.error(e);}world.facDirty=true;world.facVer=(world.facVer||0)+1;logData=j.log||[];queue=[];
   syncPlaces();
-  NPCS.forEach(n=>{n.tx=null;n.ty=null;if(!here(n)){n.x=-9999;n.y=-9999;}else{const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);}});
+  NPCS.forEach(n=>{n.tx=null;n.ty=null;if(!here(n)){n.x=-9999;n.y=-9999;}else{const h=PLACES.centro;n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);}});
   started=true;selected=byId(j.selected)||hereNPCs()[0]||NPCS[0];wasNight=isNight();
   setView('cidade');renderTabs();renderLog();NPCS.forEach(n=>{if(here(n))decide(n);});
   log('world',`📂 Partida retomada no dia ${day} (${ERAS[world.era].name}).`);
@@ -818,6 +818,7 @@ function setTask(n,task,place,action,bubble){
   n.why='';n.seek=null;
   if(task.startsWith('atividade:')){const a=ACTIVITIES[task.slice(10)];place=a.place||explorarLugar(n);}
   if(!PLACES[place])place='centro';
+  if(task==='dormir'&&PLACES[place].home)place='centro'; // sem casa desenhada: dorme no acampamento, à vista
   if(medoFora(n,task,place)){task='parado';place='centro';action='autopreservação: não se arrisca tão longe';bubble='😨';n.why='autopreservação: lá fora é perigoso e cansa';}
   n.task=task;n.target=place;n.action=action;n.bubble=bubble;n.timer=0;n.tx=null;
 }
@@ -1903,7 +1904,7 @@ function finishShift(n){
   if(jl>50&&!n['love_'+r.id]){n['love_'+r.id]=1;think(n,`Eu amo ser ${r.name.toLowerCase()}!`,'😍');}
   if(ok){
     switch(r.out){
-      case 'food':gainFood(n,Math.round((regionAllows(activeRegion(),ROLE_RES[r.id])?1:0.3)*r.y*(1+n.skill[r.skill]/150)*(has('ferramentas')?1.2:1)*(world.droughtUntil>day?0.6:1)),true);break;
+      case 'food':gainFood(n,Math.round((regionAllows(activeRegion(),ROLE_RES[r.id])?1:0.3)*r.y*(1+n.skill[r.skill]/150)*(has('ferramentas')?1.2:1)*(world.droughtUntil>day?(cisternaOk(n.region)?0.9:0.6):1)),true);break;
       case 'kp':world.kp+=r.y*(1+n.skill[r.skill]/120)*(1+0.3*T(n,'curiosidade'));break;
       case 'craft':world.kp+=1.5;world.goods++;break;
       case 'guard':world.guardDay=day;break;
@@ -3635,7 +3636,7 @@ function startAt(r){LEARN.novoJogo();try{if(!localStorage.getItem('iv_tom')){con
 function setView(v){
   if(!started)return;if(v==='regiao')v='cidade';view=v; // a visão "Região" 2D foi removida: só existem Mapa e Cidade
   if(v==='cidade'){ISO.ok=false;isoIn=null;ISO.fade=0;PX.ok=false;} // câmera vai direto ao alvo (sem deslizar do ponto antigo)
-  if(v==='regiao'||v==='cidade'){NPCS.forEach(n=>{if(here(n)&&n.x<-1000){const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});}
+  if(v==='regiao'||v==='cidade'){NPCS.forEach(n=>{if(here(n)&&n.x<-1000){const h=PLACES.centro;n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});}
   document.getElementById('viewMapa').classList.toggle('on',v==='mapa');document.getElementById('viewCidade').classList.toggle('on',v==='cidade');
   if(v==='mapa'){mapSel=activeRegion();if(mode==='morador')showIsland();}
   renderInfo();
@@ -3643,7 +3644,7 @@ function setView(v){
 function visit(r){
   if(!r||!regionPop(r.id))return;
   const old=world.active;world.active=r.id;syncPlaces();DORM.finish();DORM.hydrateRegion(r.id);compactWorld();
-  NPCS.forEach(n=>{if(n.region===old&&old!==r.id){n.x=-9999;n.y=-9999;n.tx=null;}if(n.region===r.id){const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});
+  NPCS.forEach(n=>{if(n.region===old&&old!==r.id){n.x=-9999;n.y=-9999;n.tx=null;}if(n.region===r.id){const h=PLACES.centro;n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});
   if(selected&&!here(selected))selected=hereNPCs()[0]||selected;
   setView('cidade');renderTabs();
 }
@@ -5571,7 +5572,7 @@ const ERA_NOME=i=>ERAS[i]?ERAS[i].name:'?';
 function bioFits(o,r){if(o.bio==='qualquer')return true;return !!(r.res&&r.res[o.bio])||r.mainBiome===o.bio;}
 function regionAdults(rid){return members(rid).filter(n=>!n.isChild).length+(DORM.ad?DORM.ad[rid]:0);}
 // efeitos somados das obras prontas de uma região (recalculados só quando algo fica pronto)
-function calcBfx(r){const fx={food:0,def:0,kp:0,health:1,insect:1,sea:0,trade:0,fun:0,faith:0,fame:0};
+function calcBfx(r){const fx={food:0,def:0,kp:0,health:1,insect:1,sea:0,trade:0,fun:0,faith:0,fame:0,alerta:0,agua:0};
   const add=(o,k,q)=>{for(const key in o.fx){const v=o.fx[key]*q;if(key==='health'||key==='insect')fx[key]*=Math.pow(o.fx[key],Math.min(q,3));else fx[key]+=v;}};
   for(const id in (r.builds||{}))add(OBRA[id],id,r.builds[id]);for(const id in (r.magic||{})){const f=FEITO[id];if(f)add({fx:f.fx},id,Math.min(3,r.magic[id]));}for(const key in (r.stock||{})){const [id,m,a]=key.split('|');const o=OBRA[id];if(!o)continue;const q=(ARQ.mat[m]?ARQ.mat[m].q:1)*ACAB(a).q;add(o,id,Math.min(10,r.stock[key])*0.4*q);}
   fx.food=Math.min(fx.food,0.8);r.bfx=fx;}
@@ -7285,7 +7286,10 @@ function espOpts(n,add,m){const r=regionOf(n);if(!r||n.isChild||!r.builds)return
   if(espTem(r,'termas'))add('vida:banhar',2+tedio*.1+(n.hurt>0?30:0)+(cans>40?cans*.28:0)+(h.termas||0)*1.4+m.luto*8-(isNight()?6:0),n.hurt>0?'quer aliviar as dores nas termas':cans>45?'está exausto(a) e quer relaxar nas termas':'quer um banho quente nas termas',mk('termas'));
   if(espTem(r,'estufa')&&has('agricultura'))add('vida:estufar',6+(fome>35?fome*.14:0)+14*dil+(r.hunger?10:0)+(season().food<1?6:0)+(h.estufa||0)*1.4,r.hunger?'a região passa fome e a estufa dá comida o ano todo':'quer cuidar das plantas da estufa',mk('estufa'));
   if(espTem(r,'salina'))add('vida:salgar',5+14*dil+(has('moeda')&&(n.coins||0)<10?8:0)+(h.salina||0)*1.4,'quer colher sal para guardar e vender',mk('salina'));
-  for(const id of ESP_ID){if((h[id]||0)>=3&&espTem(r,id)&&(!r.espZelo||day-(r.espZelo[id]||-99)>1))add('vida:zelar',4+(h[id])*1.2+10*Math.max(0,dil)+(r.espDono&&r.espDono[id]===n.id?14:0)+medoPerder(n)*6,`teme perder ${ESP_INFO[id].n} e quer deixá-${id==='estufa'||id==='salina'?'la':'las'} em ordem`,mk(id));}}
+  if(espTem(r,'vigia'))add('vida:vigiar',3+(h.vigia||0)*1.2+8*Math.max(0,dil)+(season().name==='Inverno'?4:0),'quer subir ao observatório e vigiar o céu e o mar',mk('vigia'));
+  if(espTem(r,'enfermaria')){const doentes=members(r.id).filter(o=>!o.isChild&&o.hurt>0).length;add('vida:tratar',2+doentes*5+(h.enfermaria||0)*1.2+6*Math.max(0,dil)+(n.hurt>0?10:0),doentes?'há feridos e doentes para tratar na enfermaria':'quer deixar a enfermaria em ordem',mk('enfermaria'));}
+  if(espTem(r,'cisterna')&&(season().name==='Verão'||r.hunger||world.droughtUntil>day))add('vida:abastecer',4+14*dil+(h.cisterna||0)*1.4+(r.hunger?6:0),'quer encher a cisterna antes que a seca chegue',mk('cisterna'));
+  for(const id of ESP_ID){if((h[id]||0)>=3&&espTem(r,id)&&(!r.espZelo||day-(r.espZelo[id]||-99)>1))add('vida:zelar',4+(h[id])*1.2+10*Math.max(0,dil)+(r.espDono&&r.espDono[id]===n.id?14:0)+medoPerder(n)*6,`teme perder ${ESP_INFO[id].n} e quer deixá-${({termas:'las',vigia:'lo'})[id]||'la'} em ordem`,mk(id));}}
 Object.assign(VIDA,{
  banhar:{e:'♨️',place:'centro',verb:()=>'tomando banho quente nas termas',fx:n=>{const r=regionOf(n);if(!espTem(r,'termas'))return;const nd=n.needs;nd.energia=clamp(nd.energia+18);nd.diversao=clamp(nd.diversao+14);nd.social=clamp(nd.social+6);if(n.hurt>0)n.hurt=Math.max(0,n.hurt-1);
    let c=0;for(const x of n.memories)if(x.imp>=5&&/morreu|briguei|humilh|perdi|roub/i.test(x.text)&&x.day>=day-3){x.imp=Math.max(2,x.imp-2);c++;}if(c)think(n,'A água quente leva um pouco da tristeza.','♨️');
@@ -7293,7 +7297,7 @@ Object.assign(VIDA,{
  estufar:{e:'🌱',place:'centro',verb:()=>'cuidando das plantas da estufa',fx:n=>{const r=regionOf(n);if(!espTem(r,'estufa'))return;const y=Math.min(5,2.2/Math.max(.4,season().food))*(1+(r.builds.estufa>=2?.3:0));gainFood(n,y,false);r.est=Math.min(60,(r.est||0)+1.2);shape(n,'diligencia',.8,'cuidou da estufa');world.kp+=.2;espUso(n,r,'estufa');}},
  salgar:{e:'🧂',place:'centro',verb:()=>'colhendo sal dos tanques',fx:n=>{const r=regionOf(n);if(!espTem(r,'salina'))return;gainFood(n,1.4,false);world.goods=(world.goods||0)+1;r.sal=Math.min(60,(r.sal||0)+1.5);if(has('moeda')&&!(r.espDono&&r.espDono.salina&&r.espDono.salina!==n.id))n.coins=(n.coins||0)+1;shape(n,'diligencia',.6,'colheu sal');espUso(n,r,'salina');}},
  zelar:{e:'🧹',place:'centro',verb:()=>'consertando e cuidando do que o povo construiu',fx:n=>{const r=regionOf(n);if(!r)return;const h=n.espH||{},id=ESP_ID.filter(i=>espTem(r,i)).sort((a,b)=>(h[b]||0)-(h[a]||0))[0];if(!id)return;r.espZelo=r.espZelo||{};r.espZelo[id]=day;shape(n,'diligencia',1,'cuidou de uma obra do povo');
-   const d=r.espDono&&r.espDono[id];if(d&&d!==n.id){const dn=byId(d);if(dn){relate(dn,n,3);remember(dn,`${n.name} cuidou d${ESP_INFO[id].n.replace(/^(a|as)\s/,m=>m==='as '?'as ':'a ')}`,4,n.id);}}if(Math.random()<.3)remember(n,`cuidei d${ESP_INFO[id].a.replace(/^d/,'')} para não perdê-l${id==='termas'?'as':'a'}`,5);}}
+   const d=r.espDono&&r.espDono[id];if(d&&d!==n.id){const dn=byId(d);if(dn){relate(dn,n,3);remember(dn,`${n.name} cuidou d${ESP_INFO[id].n.replace(/^(a|as)\s/,m=>m==='as '?'as ':'a ')}`,4,n.id);}}if(Math.random()<.3)remember(n,`cuidei d${ESP_INFO[id].a.replace(/^d/,'')} para não perdê-l${id==='termas'?'as':id==='vigia'?'o':'a'}`,5);}}
 });
 // quem tem a ideia: um habitante diligente (ou ferido, ou com fome na região) decide levantar a obra; vira dono se a lei deixar
 function buildEsp(n){const r=regionOf(n);if(!r||n.isChild||r.proj||!world||world.era==null)return;if(Math.random()>.03+Math.max(0,T(n,'diligencia'))*.04)return;
@@ -7308,11 +7312,11 @@ function espFim(r,o,p){if(!ESP_ID.includes(o.id))return;r.espDono=r.espDono||{};
     if(r.id===world.active||o.custo>=40)log('',`${ESP_INFO[o.id].e} ${N(n)} é o(a) dono(a) ${ESP_INFO[o.id].a} de ${r.name}.`,[n.id]);}}
   members(r.id).filter(n=>!n.isChild).forEach(n=>{n.needs.diversao=clamp(n.needs.diversao+6);});}
 // um ano: o que existe pode ser perdido; quem cuida protege; quem usava muito sente
-function espAno(){const occ=occupied();for(const r of occ){if(!r.builds)continue;
+function espAno(){try{vigiaAviso();enfermariaAno();}catch(e){}const occ=occupied();for(const r of occ){if(!r.builds)continue;
   for(const id of ESP_ID){if(!(r.builds[id]>0))continue;const f=typeof regionFac==='function'?regionFac(r):null;
     const guerra=f&&f.wars&&Object.keys(f.wars).length,desastre=activeDisasters().length>0,zelo=r.espZelo&&day-(r.espZelo[id]||-99)<=3;
-    let risco=({termas:.006,estufa:.012,salina:.008})[id]+(guerra?.02:0)+(desastre?.02:0)+(id==='estufa'&&r.insect?.03:0)+(id==='estufa'&&has('fogo')?.004:0);if(zelo)risco*=.25;
-    if(Math.random()<risco){const causa=guerra?'a guerra':desastre?'o desastre':id==='estufa'?(Math.random()<.5?'uma tempestade de granizo':'um incêndio'):id==='salina'?'uma enchente do mar':'um desabamento da pedra';espPerde(r,id,causa);}}}}
+    let risco=({termas:.006,estufa:.012,salina:.008,vigia:.004,enfermaria:.006,cisterna:.003})[id]+(guerra?.02:0)+(desastre?.02:0)+(id==='estufa'&&r.insect?.03:0)+(id==='estufa'&&has('fogo')?.004:0);if(zelo)risco*=.25;if(r.bfx&&r.bfx.alerta>0&&desastre)risco*=1-Math.min(.5,r.bfx.alerta);
+    if(Math.random()<risco){const causa=guerra?'a guerra':desastre?'o desastre':id==='estufa'?(Math.random()<.5?'uma tempestade de granizo':'um incêndio'):id==='salina'?'uma enchente do mar':id==='vigia'?'um raio na torre':id==='enfermaria'?'um incêndio na enfermaria':id==='cisterna'?'uma rachadura na pedra':'um desabamento da pedra';espPerde(r,id,causa);}}}}
 function espPerde(r,id,causa){const I=ESP_INFO[id];r.builds[id]=r.builds[id]-1;if(r.builds[id]<=.3)delete r.builds[id];
   if(!espTem(r,id)){r.novos=(r.novos||[]).filter(x=>x.m!==id);if(r.id===world.active){try{syncPlaces();}catch(e){}}if(r.espDono)delete r.espDono[id];}
   try{calcBfx(r);}catch(e){}world.facVer=(world.facVer||0)+1;
@@ -7344,10 +7348,57 @@ function salAno(){const occ=occupied(),R=world.rotas||[];
       if(k==='sal'&&(im.salFalta||0)>=2&&Math.random()<.5)log('',`🧂 O sal de ${ex.name} chegou a ${im.name}, que sofria sem ele.`,[]);}});}
 // Livro do Mundo: uso, dono e o que o povo teria a perder
 function espLivro(r){if(!r)return '';const out=[];for(const id of ESP_ID){if(!r.builds||!espTem(r,id))continue;const d=r.espDono&&r.espDono[id],dn=d!=null?byId(d):null,u=r.espUso&&r.espUso[id]||0;
-  out.push(`${ESP_INFO[id].e} ${cap(ESP_INFO[id].n)}${dn?` (de ${dn.name})`:''}${u?` · ${u} usos`:''}${r.espZelo&&day-(r.espZelo[id]||-99)<=3?' · bem cuidad'+(id==='termas'?'as':'a'):''}`);}
+  out.push(`${ESP_INFO[id].e} ${cap(ESP_INFO[id].n)}${dn?` (de ${dn.name})`:''}${u?` · ${u} usos`:''}${r.espZelo&&day-(r.espZelo[id]||-99)<=3?' · bem cuidad'+(id==='termas'?'as':id==='vigia'?'o':'a'):''}`);}
   if(r.sal>.5||r.salFalta)out.push(r.salFalta?`🧂 sem sal há ${r.salFalta} ano(s)`:`🧂 sal ${Math.round(r.sal)} · preço ${salPreco(r,'sal')}`);if(r.est>.5)out.push(`🌱 colheita ${Math.round(r.est)} · preço ${salPreco(r,'est')}`);
   return out.length?`<div class="row"><span>🛖 Uso e cuidado</span><span>${out.join(' · ')}</span></div>`:'';}
 
+// [S59] VIGIA (farol/observatório), ENFERMARIA e CISTERNA — clima e saúde; mesmo molde do S58 (sprite, uso, dono, perda, Livro)
+Object.assign(PXS_NOME,{vigia:'Farol e observatório',enfermaria:'Enfermaria',cisterna:'Cisterna'});
+Object.assign(OBRA,{
+ vigia:{id:'vigia',nome:'farol e observatório',cat:'clima',era:3,bio:'qualquer',custo:60,fx:{alerta:.15,fun:.3}},
+ enfermaria:{id:'enfermaria',nome:'enfermaria',cat:'saude',era:3,bio:'qualquer',custo:40,fx:{health:.9,fun:.3}},
+ cisterna:{id:'cisterna',nome:'cisterna',cat:'agua',era:1,bio:'qualquer',custo:18,fx:{health:.97,agua:1}}});
+Object.assign(USO_OBRA,{vigia:'ver o céu, o clima e o mar ao longe; guiar os barcos à noite e avisar antes da catástrofe',enfermaria:'tratar feridos e doentes: menos gente morre e a dor passa mais rápido',cisterna:'guardar água para a seca: a lavoura sofre menos e a água fica mais limpa'});
+Object.assign(ESP_INFO,{vigia:{e:'🔭',n:'o observatório',a:'do observatório'},enfermaria:{e:'🩺',n:'a enfermaria',a:'da enfermaria'},cisterna:{e:'🪣',n:'a cisterna',a:'da cisterna'}});
+ESP_ID.push('vigia','enfermaria','cisterna');
+const cisternaOk=rid=>{const r=MAP.regions[rid];return !!(r&&r.bfx&&r.bfx.agua>0);};
+// aviso do vigia: a primeira catástrofe de uma região com observatório/farol vira aviso ao povo
+function vigiaAviso(){for(const d of activeDisasters()){if(d.avisado)continue;const rs=(d.regions||[]).map(id=>MAP.regions[id]).filter(r=>r&&espTem(r,'vigia'));if(!rs.length)continue;d.avisado=true;rs.forEach(r=>{r.espAviso=day;});log('big',`🔭 O observatório de ${rs[0].name} viu a ameaça chegando e o povo teve tempo de se abrigar.`,[]);}}
+// a enfermaria cuida dos feridos da região a cada ano
+function enfermariaAno(){for(const r of occupied()){if(!espTem(r,'enfermaria'))continue;members(r.id).forEach(n=>{if(!n.isChild&&n.hurt>0&&Math.random()<.5)n.hurt=Math.max(0,n.hurt-1);});}}
+Object.assign(FAB,{
+ vigiar:{label:'vigiar do observatório',h:2,vida:'vigiar',esp:'vigia',w:{curiosidade:.3,diligencia:.1},place:'centro',ok:(n)=>`${n.name} subiu ao observatório e ficou horas olhando o horizonte.`,ko:(n)=>`${n.name} subiu ao observatório, mas o céu estava fechado.`},
+ tratar:{label:'tratar na enfermaria',h:2,vida:'tratar',esp:'enfermaria',w:{bondade:.3,diligencia:.1},place:'centro',ok:(n)=>`${n.name} tratou os feridos na enfermaria.`,ko:(n)=>`${n.name} foi à enfermaria, mas não havia o que fazer.`},
+ abastecer:{label:'encher a cisterna',h:2,vida:'abastecer',esp:'cisterna',w:{diligencia:.3,ambicao:.05},place:'centro',ok:(n)=>`${n.name} encheu a cisterna antes que a seca chegasse.`,ko:(n)=>`${n.name} foi à cisterna, mas ela já estava cheia.`}});
+FAB_RULES.push(['vigiar',/\b(vigi(ar|e)|observ(ar|e) (o )?(ceu|mar|horizonte)|olhar (o )?(horizonte|mar)|farol|observatorio)\b/],['tratar',/\b(trat(ar|e) (os |das |dos )?(feridos?|doentes?)|enfermaria|enfermeir)/],['abastecer',/\bcisterna|encher (a |as )?(cisterna|caixa d'agua)|armazen(ar|e) agua|guard(ar|e) agua/]);
+Object.assign(VIDA,{
+ vigiar:{e:'🔭',place:'centro',verb:()=>'vigiando o horizonte do observatório',fx:n=>{const r=regionOf(n);if(!espTem(r,'vigia'))return;shape(n,'curiosidade',.8,'vigiou o horizonte');if(Math.random()<.1)remember(n,'vi de longe uma tempestade chegando',4);espUso(n,r,'vigia');}},
+ tratar:{e:'🩺',place:'centro',verb:()=>'cuidando dos doentes na enfermaria',fx:n=>{const r=regionOf(n);if(!espTem(r,'enfermaria'))return;const s=members(r.id).filter(o=>!o.isChild&&o.hurt>0).slice(0,3);s.forEach(o=>{o.hurt=Math.max(0,o.hurt-1);relate(o,n,6);remember(o,`${n.name} cuidou de mim na enfermaria`,6,n.id);});if(s.length)shape(n,'bondade',1.5,'tratou doentes');espUso(n,r,'enfermaria');}},
+ abastecer:{e:'🪣',place:'centro',verb:()=>'enchendo a cisterna com água',fx:n=>{const r=regionOf(n);if(!espTem(r,'cisterna'))return;r.agua=Math.min(60,(r.agua||0)+2);shape(n,'diligencia',.6,'encheu a cisterna');if(Math.random()<.2)remember(n,'enchi a cisterna antes que a seca chegasse',5);espUso(n,r,'cisterna');}}
+});
+// VIGIA: costa (praia/mar) = farol listrado com lanterna · interior <era 4 = torre de madeira com braseiro · interior era 4+ = torre de pedra com cúpula e luneta
+PXS.vigia=(x,y,o)=>{const era=o.era||0,n=o.night,t=o.t||0,costa=o.bio==='praia'||o.bio==='mar';pxsSombra(x,y,18);
+  if(costa){for(let k=0;k<22;k++){const w=8-(k>>3),c=((k>>2)&1)?'#d62b26':'#f2ead6';pxR(x-(w>>1),y-k,w>>1,1,c);pxR(x,y-k,w-(w>>1),1,pxMix(c,'#000000',.2));}
+    pxR(x-5,y-24,10,2,'#3b2f2a');pxR(x-3,y-28,6,4,n?'#fff27a':'#ffe9a0');pxR(x-4,y-30,8,1,'#8e939c');pxR(x,y-34,1,4,'#5a4a3a');pxR(x+1,y-34,3,2,'#d62b26');
+    if(n){const a=Math.floor(t/500)%2;pxR(x+4,y-27,a?8:4,2,'rgba(255,240,150,.5)');pxR(x-12,y-27,a?4:8,2,'rgba(255,240,150,.5)');}}
+  else if(era<4){pxR(x-6,y-18,12,18,'#8a5e34');pxR(x-5,y-18,10,1,'#6b4724');for(let k=0;k<18;k+=4){pxR(x-6,y-k-2,12,1,'#6b4724');}pxR(x-4,y-10,2,2,n?'#ffd96a':'#3b2f2a');pxR(x-3,y-22,6,4,'#d62b26');pxR(x-2,y-24,4,2,'#ffb24a');
+    if(o.fumo!==false)pxsFumo(x,y-25,t,2);if(n)pxR(x-6,y-26,12,6,'rgba(255,180,80,.22)');}
+  else{pxsCaixa(x,y,12,14,...PXS_PEDRA);pxR(x-6,y-15,12,2,PXS_PEDRA[1]);for(let k=0;k<6;k++){const w=Math.round(Math.sqrt(1-(k/6)*(k/6))*12);pxR(x-(w>>1),y-17-k,w>>1,1,'#9eb6e0');pxR(x,y-17-k,w-(w>>1),1,'#7e96c4');}
+    pxR(x+2,y-26,1,8,'#2a2e44');pxR(x+4,y-29,3,1,'#c9a06a');pxR(x-4,y-11,3,3,n?'#ffd96a':'#3b2f2a');pxR(x+2,y-11,3,3,n?'#ffd96a':'#3b2f2a');pxsPorta(x-1,y,3);}
+  if(o.dono){pxR(x+9,y-20,1,10,'#6b4724');pxR(x+10,y-20,3,2,'#e0c050');}};
+// ENFERMARIA: era<4 tenda de lona com cruz · era 4-7 prédio de tijolo com cruz · era 8+ prédio branco com cruz luminosa
+PXS.enfermaria=(x,y,o)=>{const era=o.era||0,n=o.night,cruz=(cx,cy,c)=>{pxR(cx-1,cy-3,3,7,c);pxR(cx-3,cy-1,7,3,c);};pxsSombra(x,y,24);
+  if(era<4){pxTri(x,y-17,24,17,'#f2ead6','#d8ccb0');pxR(x-1,y-18,2,1,'#8a5e34');pxR(x-3,y-6,6,6,'#6b4724');cruz(x,y-11,'#d62b26');pxR(x+8,y-2,1,2,'#6b4724');}
+  else if(era<8){pxsCaixa(x,y,22,12,'#c9644a','#a24a36');pxsTelha(x,y-12-6,24,6,'#8a5a3c');for(const dx of [-8,4])pxsJanela(x+dx,y-8,n,3,3);pxsPorta(x-1,y,4);cruz(x,y-17,'#d62b26');}
+  else{pxsCaixa(x,y,24,16,'#f6f6f6','#dcdfe4');pxR(x-12,y-17,24,2,'#b9c0c8');for(let r=0;r<2;r++)for(const dx of [-9,-3,5])pxsJanela(x+dx,y-13+r*5,n,3,2);pxsPorta(x-1,y,5);pxR(x-5,y-24,10,6,'#ffffff');cruz(x,y-21,'#e0554a');if(n)pxR(x-6,y-26,12,1,'rgba(224,85,74,.45)');}
+  if(o.dono){pxR(x+13,y-16,1,8,'#6b4724');pxR(x+14,y-16,3,2,'#e0c050');}};
+// CISTERNA: era<4 jarra de barro com corda (deserto: barro claro) · era 4-7 tanque de pedra com telhado cônico · era 8+ tanque de aço sobre pernas
+PXS.cisterna=(x,y,o)=>{const era=o.era||0,n=o.night,t=o.t||0,seco=o.bio==='deserto'||o.bio==='savana',agua=n?'#8fe6f2':'#58b8d8';pxsSombra(x,y,20);
+  if(era<4){pxsCaixa(x,y,14,14,seco?'#e0b98a':'#c9824a',seco?'#b8905a':'#a2643a');pxR(x-6,y-15,12,2,'#8a5a3c');pxR(x-5,y-14,10,2,agua);pxR(x+7,y-10,1,8,'#8a5e34');pxR(x+8,y-6,2,1,'#c9a06a');}
+  else if(era<8){pxsCaixa(x,y,18,12,...PXS_PEDRA);pxR(x-7,y-11,14,2,agua);pxTri(x,y-12-6,20,6,'#8a5a3c','#6b4724');pxR(x-1,y-19,2,1,'#5a4a3a');}
+  else{pxR(x-9,y-12,18,10,'#d6dbe3');pxR(x-9,y-12,18,1,'#aeb5c2');pxR(x-7,y-11,14,2,agua);pxR(x-8,y-2,2,2,'#6f737c');pxR(x+6,y-2,2,2,'#6f737c');pxTri(x,y-17,18,5,'#aeb5c2','#8e939c');pxR(x+9,y-12,4,1,'#8e939c');if(n)pxR(x+12,y-9,2,2,'#ffd96a');}
+  const s=Math.floor(t/300)%3;pxR(x-4+s*2,y-9,2,1,'#e8fbff');
+  if(o.dono){pxR(x-15,y+1,1,5,'#6b4724');pxR(x-16,y-1,3,2,'#e0c050');}};
 const PXS_IDS=Object.keys(PXS_NOME);
 // desenha o sprite da obra `id` com a base em (x,y). o={night,t,fumo}
 function pxsDraw(id,x,y,o){const f=PXS[id];if(f)f(x,y,o||{night:false,t:0,fumo:true});}
@@ -7635,7 +7686,7 @@ function drawPix(t,ar,res){
   {const nh=s.houses.length;if(pxTier()>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nb=Math.min(14,nh>>1);for(let k=0;k<nb;k++){const rn=runs[(k*7+3)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=[.22,.3,.12,.4][k%4],p=(((t/1000*sp*dir+k*5.3)%len)+len)%len+rn.a,off=dir*(.38+(k%3)*.04),ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.4,f:()=>pxBicho(x,y,k,t,dir)});}}}}
   // gente
   const arr=hereNPCs(),crowd=arr.length>60;
-  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return true;if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
+  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return false;if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
   arr.forEach(n=>{const i=n.x/PXU-.5,j=n.y/PXU-.5,[x,y]=pxP(i,j);if(!vis(x,y))return;
     if(dentroDe(n)&&selected!==n){ // entrou no prédio: some do pátio; só aparece o sinal na porta
       items.push({d:i+j+.6,f:()=>{if(n.task==='dormir'){const z=Math.floor(t/500)%3;pxR(x+2,y-12-z,1,1,'#ffffff');if(z>0)pxR(x+4,y-14-z,2,1,'#ffffff');}else{pxR(x+2,y-10,2,2,'#ffd34a');}}});return;}
