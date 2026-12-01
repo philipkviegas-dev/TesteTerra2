@@ -3098,7 +3098,7 @@ function genMap(seed,bsz){
     if(x>0&&t[i-1]<=1)r.coast++;if(y>0&&t[i-MW]<=1)r.coast++;}
   // recursos: o que existe num raio de ~4 células (uma caminhada curta) conta para a região
   regions.forEach(r=>{let mar=0,fl=0,pe=0,fe=0,tot=0;for(let oy=-5;oy<=5;oy++)for(let ox=-5;ox<=5;ox++){const X=r.x+ox,Y=r.y+oy;if(X<0||Y<0||X>=MW||Y>=MH)continue;const v=t[Y*MW+X];tot++;if(v<=1)mar++;else if(v===4||v===10)fl++;if(v===5||v===6||v===8)pe++;if(v===3||v===9||v===10)fe++;}
-    r.cap=Math.max(30,Math.min(400,Math.round(r.cells*REGION_CAP/9)));
+    r.cap=Math.max(30,Math.min(4000,Math.round(r.cells*REGION_CAP/9)));
     r.res={mar:mar>=3,floresta:fl>=tot*0.15,pedra:pe>=tot*0.1,fertil:fe>=tot*0.3};r.nb=[...r.nb];
     const b=Object.entries(r.biome).sort((a,c)=>c[1]-a[1])[0];r.mainBiome=b?TERR[+b[0]].n:'terra';});
   // rotas por mar entre regiões costeiras próximas (busca por baldes, sem comparar todas com todas)
@@ -3143,7 +3143,7 @@ const here=n=>world.active!=null&&n.region===world.active;
 const hereNPCs=()=>world&&world.active!=null?members(world.active):[];
 const hereAdults=()=>hereNPCs().filter(n=>!n.isChild);
 const regionPop=id=>members(id).length+(DORM.pop&&id>=0?DORM.pop[id]:0);
-const REGION_BS=6;const REGION_CAP=60;function regionCap(r){return r&&r.cap||REGION_CAP;}
+const REGION_BS=24;const REGION_CAP=60;function regionCap(r){return r&&r.cap||REGION_CAP;}
 const rcapId=id=>regionCap(MAP.regions[id]);
 // o que cada terreno permite
 const ACT_RES={pescar:'mar',cacar:'floresta',coletar:null,lascar:'pedra',plantar:'fertil'};
