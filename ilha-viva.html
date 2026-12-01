@@ -2586,11 +2586,14 @@ function worldMorning(){
 // [S24] MOVIMENTO E LOOP
 // =====================================================================
 function duelOf(n){return n.duelWith&&(byId(n.duelWith)||(PXWAR&&PXWAR.g.find(g=>g.id===n.duelWith)))||null;}
+// casa própria (ou da família) já erguida na cidade: é lá que a pessoa dorme; sem casa, dorme no acampamento
+function casaDe(n){try{const st=PX.st&&PX.st.get(n.region);if(!st)return null;const fam=[n.id,n.partner,...(n.parents||[])].filter(x=>x!=null);
+  let b=null;for(const h of st.houses){if(h.prog<1||h.dono==null||!fam.includes(h.dono))continue;if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}return b;}catch(e){return null;}}
 function move(n,dt){if(PLACES[n.target]&&PLACES[n.target].home)n.target='centro'; // nunca anda até uma 'casa' sem desenho
   const P=PLACES[n.target];if(!P)return;
   // briga: quem briga anda até o oponente e os dois ficam trocando golpes no lugar
   if(n.duelWith){const dw=duelOf(n),nw=performance.now();if(!dw||nw>n.duelEnd||n.duelEnd-nw>20000)n.duelWith=null;else{n.walking=false;return;}}
-  if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}
+  if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){const ch=n.task==='dormir'?casaDe(n):null;if(ch){n.tx=(ch.i+.5)*PXU;n.ty=(ch.j+.5)*PXU+PXU*.3;}else{n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}}
   const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy),sp=(has('roda')?1.6:1.4)*WS*.4*dt*(n.isChild?1.1:1)*(n.ageDays>=ELDER_AGE?0.75:1);
   if(d>2){n.x+=dx/d*Math.min(sp,d);n.y+=dy/d*Math.min(sp,d);n.walking=true;}else n.walking=false;}
 let PT=0,speed=1,paused=false,last=performance.now(),tick=0,thinkT=0,wasNight=true;
@@ -7688,7 +7691,7 @@ function drawPix(t,ar,res){
   {const nh=s.houses.length;if(pxTier()>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nb=Math.min(14,nh>>1);for(let k=0;k<nb;k++){const rn=runs[(k*7+3)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=[.22,.3,.12,.4][k%4],p=(((t/1000*sp*dir+k*5.3)%len)+len)%len+rn.a,off=dir*(.38+(k%3)*.04),ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.4,f:()=>pxBicho(x,y,k,t,dir)});}}}}
   // gente
   const arr=hereNPCs(),crowd=arr.length>60;
-  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return false;if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
+  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return !!casaDe(n);if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
   arr.forEach(n=>{const i=n.x/PXU-.5,j=n.y/PXU-.5,[x,y]=pxP(i,j);if(!vis(x,y))return;
     if(dentroDe(n)&&selected!==n){ // entrou no prédio: some do pátio; só aparece o sinal na porta
       items.push({d:i+j+.6,f:()=>{if(n.task==='dormir'){const z=Math.floor(t/500)%3;pxR(x+2,y-12-z,1,1,'#ffffff');if(z>0)pxR(x+4,y-14-z,2,1,'#ffffff');}else{pxR(x+2,y-10,2,2,'#ffd34a');}}});return;}
