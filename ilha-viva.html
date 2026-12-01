@@ -7724,7 +7724,7 @@ function drawPix(t,ar,res){
   // quadro das contas do povoado
   const w=s.w||pxWant(s,r),arv=s.trees.filter(q=>q.st===0).length,tocos=s.trees.filter(q=>q.st===1).length;
   const lin=`🏝️ ${r.name} · ${s.grass} tiles de terra · ${w.pop} moradores · ${w.want} casas (3 dos fundadores + ${w.want-3} que eles mesmos construíram) (${s.houses.length} feitas${s.houses.some(h=>h.prog<1)?', '+s.houses.filter(h=>h.prog<1).length+' em obra':''}) · 🌳 ${arv}${tocos?' · 🪵 '+tocos+' tocos':''}`;
-  ctx.textAlign='left';ctx.font='12px sans-serif';const tw=ctx.measureText(lin).width+20;ctx.fillStyle='rgba(30,20,10,.62)';ctx.fillRect(10,10,tw,24);ctx.fillStyle='#fff7e0';ctx.fillText(lin,20,26);
+  ctx.textAlign='left';ctx.font='12px sans-serif';const tw=ctx.measureText(lin).width+20;ctx.fillStyle='rgba(30,20,10,.62)';ctx.fillRect(10,52,tw,24);ctx.fillStyle='#fff7e0';ctx.fillText(lin,20,68); // abaixo da barra HTML (#hud), que ocupa o topo
 }
 function pxScreenToTile(x,y){const lx=x/PX.S,ly=y/PX.S,u=(lx+PX.cx-PX.LW/2)/6,v=(ly+PX.cy-PX.LH/2)/3;return[(u+v)/2,(v-u)/2];}
 function isoBldAt(x,y){const [ti,tj]=pxScreenToTile(x,y+22);const X=(ti+.5)*PXU,Y=(tj+.5)*PXU;for(const b of ISO.bld)if(Math.abs(X-b.x)<b.hw+8&&Math.abs(Y-b.y)<b.hd+8)return b.id;return null;}
