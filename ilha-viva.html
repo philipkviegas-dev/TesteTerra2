@@ -6505,6 +6505,7 @@ function pxLot(bx,by,h,night,q,t,fumo,s,se){
     sh(12);pxR(bx-5,y-hh,5,hh,wl);pxR(bx,y-hh,5,hh,wr);
     if(cl.flat){pxR(bx-6,y-hh-1,12,2,pxMix(wl,'#000000',.1));pxR(bx-6,y-hh-2,12,1,snow?'#ffffff':wl);}
     else{const rh=L===1?4:5;pxTri(bx,y-hh-rh,12,rh,rc,pxMix(rc,'#000000',.22));if(snow)pxR(bx-2,y-hh-rh,4,1,'#ffffff');}
+    if(night)pxR(bx+1,y-hh,4,4,'rgba(255,217,106,.3)'); // halo quente da janela acesa
     pxR(bx-4,y-3,2,3,'#3b2f2a');pxR(bx+2,y-hh+1,2,2,lit(h.i,h.j));if(L>=2)pxR(bx-4,y-hh+1,2,2,lit(h.j,h.i));
     if(cls===0){pxR(bx+5,y-5,1,5,'#6b4724');pxR(bx+3,y-5,3,1,'#e8e4da');pxR(bx+4,y-4,1,2,'#d62b26');}
     if(cls===2){pxR(bx+4,y-2,2,2,'#4f9a42');pxR(bx-6,y-1,2,1,'#4f9a42');pxR(bx+5,y-3,1,1,'#ff8fb1');}
