@@ -1,0 +1,27 @@
+# Decisões de design (respeitar)
+
+## Mundo e tempo
+- Todos os habitantes começam iguais; a personalidade nasce das interações. Só eventos externos mudam a sensibilidade.
+- 1 dia de jogo = 1 ano. Regiões com área para 60 pessoas; mapa com 2 continentes, capacidade de mais de 1 milhão.
+- Cada pessoa é um indivíduo mesmo longe da câmera ("Livro do Mundo", fichas compactas).
+- Culturas começam iguais (dos 10 fundadores) e divergem; há leis, regimes, diplomacia, guerras e secessões.
+- A história leva ao menos 5 mil anos até os dias de hoje (`ERA_ANOS` soma 5050; já atendido).
+
+## Começo sem construção humana
+- No início não existe nenhuma construção; os primeiros habitantes decidem como e onde construir moradia e locais de convivência (`buildOwnHouse`, `buildPonto`).
+- Quem não tem casa pronta dorme no acampamento (`centro`), à vista. Quem tem casa pronta (ou a do cônjuge/pais) dorme dentro dela (`casaDe`). `casaA/B/C` não são mais destino de ninguém.
+- Civilizações pouco desenvolvidas: tendas (3 variações: couro, pele, folhas), depois cabanas (descoberta "abrigo"), casas, sobrados e prédios.
+- Câmera livre na cidade (arrastar, setas/WASD, tecla C, botão Livre).
+
+## Medo e autopreservação
+- Lá fora é perigoso: o medo cresce com a distância do acampamento, a noite, sustos e tensão; cai com fogo, abrigo, lança, leis, grupo e familiaridade.
+- Distância real cansa, dá fome e pode matar; cansaço, fome e distância pesam nas decisões; quem está longe e exausto volta ao acampamento.
+- Outros povos, raças e criaturas hostis por perto aumentam o medo de se afastar.
+
+## IAs do jogo
+- O formato de entrada dos modelos de texto não muda sem mudar também o JS (`netPredict`, `deuzPredict`, `arqPredict`, `menteFeat`).
+- O Arquiteto aprende obras novas por retreino (ver ROADMAP).
+
+## Visual
+- Nuvens de tela desligadas na cidade (andavam junto com a câmera).
+- Voltar do mapa para a cidade leva a câmera direto ao alvo (sem efeito de rebobinar).

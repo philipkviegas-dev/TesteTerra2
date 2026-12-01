@@ -1,0 +1,20 @@
+# Roadmap e pendências
+
+## Perguntas em aberto
+- As rodadas do agente de construções rodam sozinhas em horário agendado ou só quando o Philip pedir? (sem resposta)
+
+## Próximo
+- Ensinar o Arquiteto (retreino) a reconhecer vigia/farol, enfermaria e cisterna.
+- O farol só dá alerta de desastre: falta um sistema de naufrágio para ele ter função de navegação.
+- Moradia: limite de moradores por casa; casa alugada (`n.lar`) ainda dorme no acampamento (o imóvel não tem posição no desenho).
+- Casas dos fundadores perto do acampamento (opcional).
+- Bug antigo: `world.disc.has is not a function` ao carregar estado antigo antes de `startAt`.
+- Conferir de perto a aparência das tendas e do sono dentro da casa (só validado por dados e erros de console).
+
+## Ideias dos vídeos ainda não aplicadas
+- Modo de episódios curtos.
+- Mundos gêmeos.
+
+## Esteira de construções (ver AGENTE_CONSTRUCOES.md)
+- Já entregues: termas, estufa, salina, vigia, enfermaria, cisterna.
+- Próximas rodadas: novos conceitos em `conceitos/construcoes/`, guiados pelo que a vida dos habitantes revelar que falta.

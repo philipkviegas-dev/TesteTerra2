@@ -51,3 +51,6 @@ Mente: erro 0,180 (prever só pela média de cada ação: 0,221).
 ## Onde achar as coisas em `ilha-viva.html`
 O script começa com um **índice**: setores numerados `[S01]`…`[S51]`, e sub-blocos `// ---- … ----` nos setores grandes.
 Para ir a um setor, procure por `[S25]` (por exemplo). Ao criar um setor novo, numere-o e acrescente ao índice.
+
+## Projeto
+Decisões, histórico e roadmap estão em `projeto/` (começar por `projeto/README.md`). Atualize `projeto/HISTORICO.md` e `projeto/ROADMAP.md` a cada etapa concluída.

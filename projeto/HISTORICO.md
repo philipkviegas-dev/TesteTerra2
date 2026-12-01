@@ -1,0 +1,21 @@
+# Histórico (do mais recente ao mais antigo)
+
+## Esta etapa
+- `3cbbf9a` Sono ligado à casa construída: dono/cônjuge/filhos dormem dentro da casa pronta na cidade (`casaDe`); sem casa, no acampamento.
+- `57c671b` Fim da "casa invisível": alvo de movimento e nascimento passam a ser o acampamento; tendas com 3 variações.
+- `4fd3fca` Vigia/farol, enfermaria e cisterna (agente de construções): obras, usos (vigiar, tratar, abastecer), sprites por era, alerta de desastre, doença e seca no Livro.
+- `2f413dd` Comércio do sal e da colheita da estufa: preço por escassez no Livro, rotas de caravana, falta de sal que dói.
+- `6197fe3` Manchetes grandes na tela, ranking de povos e verbos da Fábula (banhar, estufar, salgar, zelar).
+- `06c8bf5` Ameaça de outros povos/raças/criaturas aumenta o medo de se afastar.
+- `aa448b2` Nuvens de tela desligadas; câmera vai direto ao alvo ao voltar do mapa.
+- `3ddad7a` Autopreservação: distância cansa, dá fome e pode matar.
+- `43a4599` Medo do desconhecido [S59].
+- `d7f76c4` Termas, estufa e salina (1ª rodada do agente de construções); Arquiteto retreinado com as 3 classes.
+- `3f3eb3c` Começo sem construção humana; câmera livre na cidade.
+
+## Base anterior (resumo)
+- Mapa da cidade 64× maior (400×272 tiles), regiões fundidas (capacidade até 4000), terra/propriedade/hipoteca/aluguel/leis no Livro, prédios isométricos, mercado estatístico para população distante, brigas e batalhas visuais, ambiente (mar, céu, dia/noite, biomas, rios, pontes, moinhos, usina).
+- Kit de treino das IAs (`treinar_pequenos.py`, `treinar_linguagem.py`, exportação para Ollama): ver CLAUDE.md e LEIA-ME.txt.
+
+## Material de apoio já levantado
+- Análise de vídeos de referência: aplicadas as manchetes e o ranking de tribos. Não aplicadas: modo de episódios curtos e mundos gêmeos.
