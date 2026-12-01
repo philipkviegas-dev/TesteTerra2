@@ -6388,6 +6388,30 @@ function pxCaverna(bx,by,night){
   pxR(bx-5,by-15,3,1,'#5fa04a');pxR(bx+3,by-12,3,1,'#4f8a3a');pxR(bx-10,by-6,2,1,'#5fa04a');pxR(bx-2,by-16,2,1,'#7bd070');
   pxR(bx-6,by-1,12,1,'#7a6a52');pxR(bx-2,by-2,4,1,'#8a7a62');
   if(night){pxR(bx-2,by-4,4,3,'rgba(255,170,60,.5)');pxR(bx-1,by-3,2,2,'#ffc24a');pxR(bx,by-3,1,1,'#fff27a');}else{pxR(bx-1,by-3,1,1,'#3b2f2a');pxR(bx+1,by-5,1,1,'#2a2420');}}
+// ---- obras de paisagem (fase 2): pontes, docas, moinhos, minas... ----
+function pxObras(s){
+  if(s.obr)return s.obr;const L=s.obr=[];const T=(a,b)=>pxIn(a,b)?s.ty[pxIdx(a,b)]:-1,O=(a,b)=>pxIn(a,b)?s.occ[pxIdx(a,b)]:1;
+  const RD=(a,b)=>s.rd&&s.rd[pxIdx(a,b)];const land=(a,b)=>{const t=T(a,b);return(t===1||t===2||t===3||t===5)};
+  // ponte sobre o rio: tile de rio com margem seca dos dois lados em um eixo e rio no outro
+  // doca (trapiche): terra livre ao lado de lago ou mar, com pelo menos 2 tiles de agua em linha
+  const W=(a,b)=>{const t=T(a,b);return t===0||t===4||t===6};
+  const cand=[];for(let j=3;j<PXM-3;j++)for(let i=3;i<PXN-3;i++){const t0=T(i,j);if((t0!==1&&t0!==2)||O(i,j)||RD(i,j))continue;
+    for(const [ax,di,dj] of [['i',1,0],['j',0,1]]){let n=0;while(n<4&&W(i+di*(n+1),j+dj*(n+1)))n++;if(n>=2)cand.push({i,j,ax,n:Math.min(n,3),d:Math.hypot((i-s.ci)/1.5,j-s.cj)});}}
+  if(cand.length){const c=cand.filter(q=>q.d>5).sort((a,b)=>a.d-b.d)[0]||cand[0];L.push({kind:'doca',i:c.i,j:c.j,ax:c.ax,n:c.n,v:pxH(c.i,c.j,s.seed+120)});}
+  return L;}
+function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);}
+function pxDoca(x,y,ax,n,v,t,night,se){
+  const sg=ax==='i'?1:-1,frio=se==='Inverno',pt=(p,q,z)=>[x+(p-q)*sg,y+Math.round((p+q)/2)-(z||0)],L=6*n+4;
+  // sombra/reflexo na agua e estacas
+  for(let p=6;p<=L;p+=6)for(const q of [-2,2]){const [a,b]=pt(p,q,0);pxR(a-1,b+3,3,1,'rgba(20,50,90,.35)');pxR(a,b+1,1,3,'#4a3320');const r=Math.floor(t/400+p+q)%3;if(r===0)pxR(a-2,b+4,1,1,'#e9f7ff');}
+  for(let p=-3;p<=L;p++)for(let q=-2;q<=2;q++){const [a,b]=pt(p,q,1);const pl=((p+30)>>1)&1;pxR(a,b,1,1,frio?'#eef4f8':(pl?'#c99a62':'#b58850'));if(q===2||p===L)pxR(a,b+1,1,1,'#6b4724');}
+  for(const p of [L,L-6]){const [a,b]=pt(p,2,0);pxR(a,b-3,1,4,'#5a3d22');pxR(a,b-4,1,1,'#8a6238');}
+  if(night){const [a,b]=pt(L,-2,5);pxR(a,b-1,1,2,'#5a3d22');pxR(a,b-2,1,1,'#ffd060');pxR(a-1,b-1,3,1,'rgba(255,208,96,.45)');}
+  // barquinho amarrado
+  const bob=Math.round(Math.sin(t/700+v*9)*.6),[a,b]=pt(L-3,6,1);const bx=a,by=b+bob;
+  pxR(bx-4,by+1,8,2,'#8a5a3c');pxR(bx-3,by+3,6,1,'#6b4324');pxR(bx-5,by,2,1,'#a86f44');pxR(bx+3,by,2,1,'#a86f44');pxR(bx-3,by+1,6,1,'#b9824f');
+  if(v>.5){pxR(bx,by-5,1,5,'#5a3d22');pxR(bx+1,by-5,3,3,v>.75?'#e8e4da':'#d8584a');}
+  pxR(bx-5,by+3,10,1,'rgba(255,255,255,.35)');}
 // penhasco: platô de rocha com paredão estratificado, topo de relva, cipós, arbustos e uma ave
 function pxPenhasco(bx,by,se,t){
   const frio=se==='Inverno',top=frio?'#eaf2f6':'#7fcf5a',top2=frio?'#dce8ee':'#6fbf4d',H=15;
@@ -6742,6 +6766,7 @@ function drawPix(t,ar,res){
   if(!s.rocks){s.rocks=[];const R=(a,b)=>pxIn(a,b)&&s.ty[pxIdx(a,b)]===3;for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){if(s.ty[pxIdx(i,j)]!==3||s.occ[pxIdx(i,j)])continue;const hv=pxH(i,j,s.seed+61),inner=R(i+1,j)&&R(i-1,j)&&R(i,j+1)&&R(i,j-1);
       if(inner&&hv<.4)s.rocks.push({i,j,pico:1,hv,h:12+((hv*40)|0)%10,w:22+((hv*90)|0)%10});else if(hv<.45)s.rocks.push({i,j,pico:0,hv});}}
   {const frio=se==='Inverno'||s.bio==='neve'||s.bio==='tundra'||s.bio==='montanha';for(const rk of s.rocks){const [x,y]=pxP(rk.i,rk.j);if(!vis(x,y))continue;if(MO&&Math.hypot(rk.i-MO.i,rk.j-MO.j)<3.6)continue;items.push({d:rk.i+rk.j+.3,f:()=>rk.pico?pxPico(x,y+1,rk.h,rk.w,rk.hv,frio||rk.h>18):pxPedra(x+((rk.hv*13|0)%5)-2,y,rk.hv,se==='Inverno')});}}
+  {const OB=pxObras(s);for(const ob of OB){const [x,y]=pxP(ob.i,ob.j);if(!vis(x,y))continue;items.push({d:ob.i+ob.j+(ob.kind==='doca'?3.5:.6),f:()=>pxObraDraw(ob,x,y+3,t,night,se,s)});}}
   {const mo=MO;if(mo){const [x,y]=pxP(mo.i,mo.j);if(vis(x,y))items.push({d:mo.i+mo.j+.5,f:()=>pxMonDraw(mo,x,y,t,night,se,s.bio)});}}
   // rio: cintilar da água, juncos nas margens e cachoeira na nascente
   if(!s.riv){s.riv=[];s.junc=[];let head=null;for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){const tt=s.ty[pxIdx(i,j)];if(tt!==4&&tt!==6)continue;s.riv.push({i,j,hv:pxH(i,j,s.seed+71),lk:tt===6});if(tt===4&&(!head||i<head.i))head={i,j};
