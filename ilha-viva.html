@@ -288,6 +288,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
 //   [S54] ILHA PIXEL ART DINÂMICA (casas em obra, árvores viram toco e brotam, cerca e roças crescem com o povo)
 //   [S55] SPRITES DAS CONSTRUÇÕES (as 44 obras do Arquiteto em pixel art, desenhadas no mapa da região)
 //   [S56] CIDADE ESTILO SIMCITY (ruas em grade, lotes por zona, carros; clima, época, classe e andares)
+//   [S57] PROPRIEDADE (terra, casa, fazenda, pasto, prédio, agropecuária; compra, aluguel, especulação, hipoteca, bens financiados; leis visíveis no Livro) — fica depois de finResumo
 //   [S53] CIDADE ISOMÉTRICA 2.5D (câmera fixa, segue um habitante, entra nos prédios)
 //   [S52] SENTIMENTOS entre pessoas (amizade, inveja, ciúme, desprezo...) e opinião sobre governo/economia
 //   [S51] CASAS (nomes de família), DINASTIAS, LINHA DO TEMPO, RESUMO DAS ERAS E
@@ -1003,6 +1004,7 @@ function mercadoMult(k){ // preço do dia: sobe com o desejo do povo, cai quando
 function patrimonio(n){ // o que a pessoa tem a perder, na moeda corrente
   const mo=has('moeda');let v=mo?(n.coins||0)+(n.dep||0)-(n.emp?n.emp.v:0):(n.food||0)*3;
   for(const k of n.items)if(ITEMS[k])v+=priceOf(k).amt*(mo?1:3);
+  if(n.imoveis||n.bens)try{v+=imovPatr(n);}catch(e){}
   return v;}
 function deveTotal(n){let t=0;for(const k in (n.deve||{}))t+=n.deve[k].v;return t;}
 function medoPerder(n){ // 0..1,5: bens, família, dívida e susto recente com roubo pesam contra o risco; coragem alivia
@@ -1011,7 +1013,8 @@ function medoPerder(n){ // 0..1,5: bens, família, dívida e susto recente com r
   const bens=Math.min(1,patrimonio(n)/(has('moeda')?60:20)),fam=Math.min(.5,filhos*.15+(n.partner?.1:0));
   const susto=n.alerta!=null&&day-n.alerta<10?.3:0,div=(deveTotal(n)>0||n.emp)?.2:0;
   const bk=n.dep>0&&bancoDe(n.bk)&&bancoDe(n.bk).conf<50?.15:0;
-  const v=Math.min(1.5,(bens+fam+susto+div+bk)*(1-.35*clamp(T(n,'coragem'),-1,1)));
+  let im=0;if(n.imoveis&&n.imoveis.length){im=.12;try{if(imovDe(n).some(i=>i.hip))im+=.2+(imovDe(n).some(i=>i.hip&&i.hip.atraso)?.2:0);}catch(e){}}
+  const v=Math.min(1.5,(bens+fam+susto+div+bk+im)*(1-.35*clamp(T(n,'coragem'),-1,1)));
   n._mp={d:day,v};return v;}
 function quitar(dev,c,key){const d=dev.deve[key];if(!d)return;dev[d.res]-=d.v;c[d.res]+=d.v;delete dev.deve[key];if(!Object.keys(dev.deve).length)delete dev.deve;
   relate(c,dev,6);relate(dev,c,2);remember(dev,`paguei o que devia a ${c.name}`,5,c.id);remember(c,`${dev.name} me pagou o que devia`,5,c.id===dev.id?null:dev.id);shape(dev,'confianca',1,'pagou o que devia');
@@ -1214,7 +1217,155 @@ function finResumo(n){
   if(n.dep>0.5)p.push(`depósito ${Math.round(n.dep)}${REGMON[regMon()].sym}${b?` (banco com ${Math.round(b.conf)}% de confiança)`:''}`);
   if(n.emp)p.push(`deve ${Math.round(n.emp.v)}${REGMON[regMon()].sym} ao banco a ${Math.round(n.emp.taxa*100)}% ao ano${n.emp.atraso?' — ATRASADO':''}`);
   if(n.cred!=null&&(n.dep||n.emp||n.cred!==50))p.push(`crédito ${Math.round(n.cred)}/100`);
+  const im=imovResumo(n);if(im)p.push(im);
   return p.join(' · ');}
+
+// ---------------------------------------------------------------------
+// [S57] PROPRIEDADE: terra, casa, terreno, fazenda, pasto, prédio, agropecuária; compra, aluguel, especulação, hipoteca e bens financiados
+// Cada imóvel é um registro de verdade em world.imov (o índice é o id). Existe mesmo longe da câmera.
+// quer: casa e terra própria, renda, status  ·  teme perder: o imóvel (despejo, execução da hipoteca, bolha que estoura), o bem financiado
+// ---------------------------------------------------------------------
+const IMOV={
+ casa:{n:'casa',e:'🏠',p:30,cap:1},terreno:{n:'terreno',e:'🟫',p:14,cap:0,tech:'abrigo'},
+ fazenda:{n:'fazenda',e:'🌾',p:55,cap:0,tech:'agricultura',rend:.09},pasto:{n:'pasto',e:'🐄',p:45,cap:0,tech:'domesticacao',rend:.08},
+ predio:{n:'prédio de apartamentos',e:'🏢',p:150,cap:8,tech:'vapor',rend:.08},agropec:{n:'agropecuária',e:'🚜',p:200,cap:0,tech:'eletricidade',rend:.13}};
+const BENS=[{k:'carroca',n:'carroça',e:'🛒',p:14,tech:'roda'},{k:'cavalo',n:'cavalo',e:'🐎',p:20,tech:'domesticacao'},{k:'barco',n:'barco',e:'⛵',p:38,tech:'barcos'},{k:'carro',n:'automóvel',e:'🚗',p:95,tech:'eletricidade'}];
+const imovAll=()=>world.imov||(world.imov=[]);
+function imovPreco(rid,tipo){const r=MAP.regions[rid];return Math.max(2,Math.round(IMOV[tipo].p*((r&&r.pt)||1)));}
+function imovNovo(rid,tipo,dono,preco){const L=imovAll(),r=MAP.regions[rid];const o={id:L.length,rid,tipo,dono,preco:preco!=null?preco:imovPreco(rid,tipo),ano:day,morad:[],hip:null};L.push(o);if(r)r.nImov=(r.nImov||0)+1;
+  if(dono!=null&&dono!=='banco'){const n=byId(dono);if(n)(n.imoveis=n.imoveis||[]).push(o.id);}return o;}
+function imovDe(n){return (n.imoveis||[]).map(i=>imovAll()[i]).filter(i=>i&&i.dono===n.id);}
+function imovFac(n){return facOf(n);}
+function imovBloqueado(n){const f=imovFac(n);return hasLaw(f,'terracomum');}
+function imovValor(i){return Math.round(imovPreco(i.rid,i.tipo)*(i.tipo==='casa'?1:1));}
+function imovPatr(n){let v=0;for(const i of imovDe(n))v+=imovValor(i)-(i.hip?i.hip.v:0);for(const b of (n.bens||[]))v+=Math.round(b.p*.7)-(b.v||0);return v;}
+function imovLivres(rid,tipo){return imovAll().filter(i=>i.rid===rid&&i.tipo===tipo&&(i.dono==='banco'||(i.dono==null)));}
+function imovLimite(rid){return Math.max(10,Math.floor(regionPop(rid)*1.3));}
+function imovTem(n,tipo){return imovDe(n).some(i=>i.tipo===tipo);}
+function imovCasaDe(n){return n.lar!=null?imovAll()[n.lar]:null;}
+// o que o habitante pode e quer fazer agora com terra e bens
+function imovPlano(n){
+  if(n.isChild||!has('abrigo')||imovBloqueado(n))return null;const rid=n.region,f=imovFac(n),mo=has('moeda'),b=bancoDe(rid),co=n.coins||0,medo=medoPerder(n),amb=Math.max(0,T(n,'ambicao')),mine=imovDe(n);
+  const hipOk=mo&&b&&regMon()>=3&&b.conf>=30&&(n.cred==null?50:n.cred)>=30&&has('escrita')&&(!n.emp)&&(n.bk==null||n.bk===rid);
+  let best=null;const put=(o)=>{if(!best||o.score>best.score)best=o;};
+  const ja=mine.filter(i=>i.tipo!=='casa').length;
+  // 1) marcar terra (antes da moeda: quem planta ou cria, cerca o chão e passa a ser dono)
+  if(!mo&&ja<2&&has('agricultura')&&imovAll().filter(i=>i.rid===rid).length<imovLimite(rid)){const tipo=has('domesticacao')&&T(n,'diligencia')>0&&Math.random()<.4?'pasto':'fazenda';put({a:'marcar',tipo,score:7+10*amb+(n.partner?3:0)+(n.kids.length*2)-ja*8,motivo:'quer um pedaço de chão que seja seu'});}
+  if(mo){
+    const alvo=!mine.some(i=>i.tipo==='fazenda'||i.tipo==='agropec')&&has('agricultura')?'fazenda':!mine.some(i=>i.tipo==='pasto')&&has('domesticacao')?'pasto':has('vapor')&&mine.length>=1&&amb>.1?'predio':has('eletricidade')&&amb>.3?'agropec':has('escrita')&&amb>.05?'terreno':null;
+    if(alvo&&IMOV[alvo].tech&&has(IMOV[alvo].tech)&&ja<(alvo==='terreno'?6:4)){
+      const livres=imovLivres(rid,alvo),preco=livres.length?livres[0].preco:imovPreco(rid,alvo),sp=alvo==='terreno';
+      const motivo=sp?'quer comprar terreno barato para vender mais caro':`quer ${IMOV[alvo].n} para chamar de seu`;
+      const pt=(MAP.regions[rid]||{}).pt||1;
+      if(co>=preco)put({a:'comprar',tipo:alvo,preco,score:14+14*amb-6*medo+(sp?(pt<.95?10:pt>1.5?-14:0):0),motivo});
+      else if(hipOk&&co>=preco*(hasLaw(f,'hipoteca')?.15:.3))put({a:'financiar',tipo:alvo,preco,score:12+16*amb-10*medo+(sp&&pt<1.1?6:0),motivo:motivo+' — financiando no banco'});}
+    // vender: lucro da especulação, ou aperto de dinheiro
+    for(const i of mine){if(i.tipo==='casa')continue;const gan=imovValor(i)/Math.max(1,i.preco);const aperto=co<5&&(n.food||0)<3&&n.emp;
+      if(gan>1.35&&amb>-.2)put({a:'vender',i:i.id,score:12+14*(gan-1.35)*3+8*amb,motivo:'o preço da terra subiu e dá lucro'});
+      else if(aperto||(i.hip&&i.hip.atraso>=2))put({a:'vender',i:i.id,score:16+8*(i.hip?i.hip.atraso:0),motivo:'precisa do dinheiro para não perder tudo'});}
+    // financiar bem móvel
+    const own=new Set((n.bens||[]).map(x=>x.k));
+    for(const B of BENS){if(!has(B.tech)||own.has(B.k)||(n.bens||[]).length>=3)continue;const p=B.p;
+      if(co>=p*1.5)put({a:'bem',k:B.k,fin:false,score:5+8*amb-6*medo,motivo:`quer ${B.n} para trabalhar e viajar`});
+      else if(hipOk&&co>=p*.25&&!(n.bens||[]).some(x=>x.v>0))put({a:'bem',k:B.k,fin:true,score:6+9*amb-12*medo,motivo:`quer ${B.n} e vai pagar em parcelas`});}
+    // alugar: sem casa própria, em prédio ou casa de alguém
+    if(!mine.some(i=>i.tipo==='casa'||i.tipo==='predio')&&!(n.lar!=null&&imovAll()[n.lar]&&imovAll()[n.lar].dono!==n.id&&imovAll()[n.lar].morad.includes(n.id))){
+      const vaga=imovAll().find(i=>i.rid===rid&&IMOV[i.tipo].cap>0&&i.dono!=null&&i.dono!==n.id&&i.dono!=='banco'&&i.morad.length<IMOV[i.tipo].cap);
+      if(vaga&&co>=aluguelDe(vaga)*2)put({a:'alugar',i:vaga.id,score:9+4*medo,motivo:'não tem casa própria e quer um teto'});}
+  }
+  return best;}
+const aluguelDe=i=>{const f=(MAP.regions[i.rid]||{}).faction,F=f!=null?facById(f):null;const base=Math.max(1,Math.round(imovValor(i)*.07));return hasLaw(F,'aluguel')?Math.max(1,Math.round(base*.6)):base;};
+function imovOpts(n,add){const p=imovPlano(n);if(p)add('vida:terra',p.score,p.motivo);}
+function imovCompra(n,tipo,preco,hip){const rid=n.region,b=bancoDe(rid),livres=imovLivres(rid,tipo);let o=livres[0];
+  if(o){const ant=o.dono;o.dono=n.id;(n.imoveis=n.imoveis||[]).push(o.id);if(ant==='banco'&&b)b.cash+=Math.round(preco*.5);o.preco=preco;}else o=imovNovo(rid,tipo,n.id,preco);
+  if(hip&&b){const ent=Math.round(preco*(hasLaw(imovFac(n),'hipoteca')?.15:.3)),v=preco-ent;n.coins-=ent;b.cash-=v;b.emp+=v;o.hip={v,v0:v,taxa:Math.round(b.taxa*100)/100+.02,atraso:0,rid};n.bk=n.bk==null?rid:n.bk;}
+  else n.coins-=preco;
+  const reg=MAP.regions[rid];if(reg)reg.pt=(reg.pt||1)*1.004;return o;}
+Object.assign(VIDA,{
+ terra:{e:'🌾',place:'centro',verb:()=>'cuidando da terra',fx:n=>{
+  const p=imovPlano(n);if(!p)return;const U=IMOV[p.tipo||'casa'],S=reg=>REGMON[regMon()].sym;
+  if(p.a==='marcar'){const o=imovNovo(n.region,p.tipo,n.id,0);o.preco=imovPreco(n.region,p.tipo);
+    remember(n,`marquei minha ${U.n} e cerquei o chão: agora é meu`,7);shape(n,'diligencia',1,'marcou terra própria');think(n,'Esta terra é minha. Ninguém tira.','🌾');
+    log('',`${U.e} ${N(n)} cercou ${U.n==='pasto'?'um pasto':'uma roça'} e passou a ser dono da terra.`,[n.id]);}
+  else if(p.a==='comprar'||p.a==='financiar'){if(!(n.coins>=1))return;const hip=p.a==='financiar';
+    if(hip&&(n.coins||0)<p.preco*(hasLaw(imovFac(n),'hipoteca')?.15:.3))return;if(!hip&&n.coins<p.preco)return;
+    const sp=p.tipo==='terreno',o=imovCompra(n,p.tipo,p.preco,hip);const rg=MAP.regions[n.region];
+    remember(n,`${hip?'financiei':'comprei'} ${U.e==='🟫'?'um terreno':'uma '+U.n} por ${p.preco}${hip?' com hipoteca no banco':''}`,hip?8:6);if(hip)shape(n,'ambicao',1,'fez hipoteca');
+    think(n,hip?'Agora devo ao banco. Se eu falhar, perco a terra.':sp?'Vou segurar e vender quando subir.':'É meu, comprei com meu dinheiro.',hip?'😬':'📈');
+    log('',`${U.e} ${N(n)} ${hip?'financiou':'comprou'} ${sp?'um terreno':'uma '+U.n} em ${regNome(n.region)} por ${p.preco}${REGMON[regMon()].sym}${hip?` (hipoteca de ${o.hip?o.hip.v:0})`:''}.`,[n.id]);}
+  else if(p.a==='vender'){const o=imovAll()[p.i];if(!o||o.dono!==n.id)return;const v=imovValor(o),b=bancoDe(n.region),div=o.hip?o.hip.v:0;
+    const lucro=v-o.preco;n.coins=(n.coins||0)+Math.max(0,v-div);if(o.hip&&b){b.emp=Math.max(0,b.emp-div);b.cash+=Math.min(div,v);}
+    o.hip=null;o.dono=null;o.morad.forEach(id=>{const m=byId(id);if(m&&m.lar===o.id)m.lar=null;});o.morad=[];n.imoveis=(n.imoveis||[]).filter(x=>x!==o.id);
+    const rg=MAP.regions[o.rid];if(rg)rg.pt=(rg.pt||1)*.996;
+    remember(n,`vendi ${IMOV[o.tipo].n} por ${v}${lucro>0?` e lucrei ${lucro}`:''}`,6);think(n,lucro>0?'Boa venda!':'Tive que vender...',lucro>0?'💰':'😔');
+    log('',`${IMOV[o.tipo].e} ${N(n)} vendeu ${IMOV[o.tipo].n} por ${v}${REGMON[regMon()].sym}${lucro>0?` (lucro de ${lucro})`:''}.`,[n.id]);}
+  else if(p.a==='bem'){const B=BENS.find(x=>x.k===p.k);if(!B)return;const ent=p.fin?Math.round(B.p*.25):B.p,b=bancoDe(n.region);if(n.coins<ent)return;n.coins-=ent;
+    const bem={k:B.k,p:B.p,v:p.fin?B.p-ent:0,par:0,atraso:0,taxa:b?b.taxa+.03:.1,rid:n.region};if(p.fin&&b){b.cash-=bem.v;b.emp+=bem.v;n.bk=n.bk==null?n.region:n.bk;}(n.bens=n.bens||[]).push(bem);
+    remember(n,`${p.fin?'financiei':'comprei'} ${B.n==='automóvel'?'um automóvel':'uma '+B.n}`,6);think(n,p.fin?'Só falta pagar as parcelas.':'Agora tenho '+B.n+'.',B.e);
+    log('',`${B.e} ${N(n)} ${p.fin?'financiou':'comprou'} ${B.n==='automóvel'?'um automóvel':B.n==='cavalo'?'um cavalo':'uma '+B.n}${p.fin?' em parcelas':''}.`,[n.id]);}
+  else if(p.a==='alugar'){const o=imovAll()[p.i];if(!o||o.morad.length>=IMOV[o.tipo].cap)return;o.morad.push(n.id);n.lar=o.id;
+    remember(n,`aluguei um lugar para morar por ${aluguelDe(o)} ao ano`,4,o.dono);think(n,'Tenho um teto, mas preciso pagar o aluguel em dia.','🏘️');
+    log('',`🏘️ ${N(n)} alugou ${IMOV[o.tipo].n==='casa'?'uma casa':'um apartamento'} em ${regNome(o.rid)}.`,[n.id]);}
+ }}});
+function imovDespeja(o,motivo){o.morad.forEach(id=>{const m=byId(id);if(!m)return;if(m.lar===o.id)m.lar=null;remember(m,`fui despejado: ${motivo}`,8);shape(m,'confianca',-1,'foi despejado');think(m,'Perdi o teto...','😭');m.alerta=day;});o.morad=[];}
+function imovExecuta(o,n){ // o banco toma o imóvel que não foi pago
+  const b=bancoDe(o.hip.rid);if(b){b.emp=Math.max(0,b.emp-o.hip.v);b.cash+=Math.round(imovValor(o)*.4);b.conf=Math.max(0,b.conf-1.5);}
+  if(n){n.imoveis=(n.imoveis||[]).filter(x=>x!==o.id);n.cred=Math.max(0,(n.cred==null?50:n.cred)-25);n.alerta=day;shape(n,'confianca',-2,'perdeu o imóvel para o banco');remember(n,`o banco tomou ${IMOV[o.tipo].n} que eu não consegui pagar`,10);think(n,'Perdi tudo o que construí...','😭');
+    log('big',`🏚️ O banco executou a hipoteca de ${N(n)}: ${IMOV[o.tipo].n} foi tomada por falta de pagamento.`,[n.id]);}
+  imovDespeja(o,'o dono perdeu o imóvel para o banco');o.hip=null;o.dono='banco';}
+function imovMundo(){ // uma vez por dia (= ano): preço da terra, bolha e estouro
+  if(world._imD===day)return;world._imD=day;if(!has('moeda'))return;
+  const regs=MAP.regions.filter(r=>r.founded!=null);
+  for(const r of regs){const pop=regionPop(r.id),cap=Math.max(20,60),dem=clamp(pop/cap,.2,2.5);r.pt=r.pt||1;r.mom=r.mom||0;
+    const alvo=.6+.5*dem+((r.nImov||0)>0?.15:0)+(has('escrita')?.1:0);let d=(alvo-r.pt)*.08+r.mom*.5+(Math.random()-.5)*.05;
+    if(has('escrita')&&regMon()>=3&&r.pt>1.25)d+=.04*Math.min(1,(r.pt-1.25)); // euforia: comprar porque os outros compram
+    r.mom=d;r.pt=clamp(r.pt*(1+d),.35,5);
+    if(r.pt>2.4&&regMon()>=3&&Math.random()<.1){ // a bolha estoura
+      const antes=r.pt;r.pt=Math.max(.5,r.pt*.5);r.mom=-.05;let perd=0,exec=0;
+      imovAll().forEach(o=>{if(o.rid===r.id&&o.hip&&o.dono!=null&&o.dono!=='banco'&&imovValor(o)<o.hip.v){o.hip.atraso+=1;perd++;}});
+      const b=bancoDe(r.id);if(b)b.conf=Math.max(0,b.conf-8*Math.min(1,perd/5+.3));
+      log('big',`📉 A bolha imobiliária estourou em ${r.name}! A terra caiu ${Math.round((1-r.pt/antes)*100)}% e ${perd} dívida(s) ficaram maiores que o imóvel.`,[]);weekNote('eco',`bolha imobiliária estourou em ${r.name}`);
+      try{worldSay(`Em ${r.name} todos compravam terra esperando que o preço só subisse. Quando parou de subir, o preço despencou.`,'chronos');}catch(e){}}}
+  // reforma agrária: sociedade que quer redistribuir tira terra de quem tem demais
+  facs().filter(f=>f.alive&&hasLaw(f,'reforma')).forEach(f=>{facRegions(f).forEach(r=>{const L=imovAll().filter(i=>i.rid===r.id&&(i.tipo==='fazenda'||i.tipo==='pasto'||i.tipo==='terreno')&&typeof i.dono==='number');
+    const por={};L.forEach(i=>(por[i.dono]=por[i.dono]||[]).push(i));
+    for(const id in por){if(por[id].length<=3)continue;const sem=members(r.id).find(m=>!m.isChild&&!(m.imoveis||[]).length&&m.region===r.id);const dono=byId(+id);if(!sem||!dono)continue;
+      const o=por[id][por[id].length-1];if(o.hip)continue;dono.imoveis=dono.imoveis.filter(x=>x!==o.id);o.dono=sem.id;(sem.imoveis=sem.imoveis||[]).push(o.id);
+      remember(dono,'a lei da reforma agrária tirou parte das minhas terras',8);remember(sem,'recebi terra pela reforma agrária',8);shape(dono,'confianca',-1,'perdeu terra pela reforma');
+      log('big',`🌾 Reforma agrária em ${f.name}: ${N(sem)} recebeu terra que estava com ${N(dono)}.`,[sem.id,dono.id]);break;}});});}
+function imovTick(n){ // todo dia (= ano), por habitante: renda da terra, aluguel, imposto, parcelas, execução
+  if(n.isChild||!has('abrigo'))return;imovMundo();
+  const sym=REGMON[regMon()].sym,mo=has('moeda'),mine=imovDe(n),f=imovFac(n),itr=hasLaw(f,'itr');
+  for(const i of mine){
+    const U=IMOV[i.tipo];let renda=0;
+    if(U.rend&&(i.tipo!=='predio')){renda=Math.round(imovValor(i)*U.rend*(.6+.4*(n.skill&&n.skill.agricultura!=null?clamp(n.skill.agricultura/60,0,1.2):.5)));if(!mo)n.food=(n.food||0)+Math.max(1,Math.round(renda/6));else n.coins=(n.coins||0)+renda;}
+    if(i.tipo==='predio'||(i.tipo==='casa'&&i.morad.length)){i.morad=i.morad.filter(id=>{const m=byId(id);return m&&!m._dead&&m.lar===i.id;});
+      for(const id of i.morad.slice()){const m=byId(id),al=aluguelDe(i);if((m.coins||0)>=al){m.coins-=al;n.coins=(n.coins||0)+al;m._atrAl=0;}
+        else{m._atrAl=(m._atrAl||0)+1;if(m._atrAl>=2&&!hasLaw(f,'aluguel')){i.morad=i.morad.filter(x=>x!==id);m.lar=null;m._atrAl=0;remember(m,'fui despejado por não pagar o aluguel',8,n.id);remember(n,`despejei ${m.name} por falta de aluguel`,4,m.id);think(m,'Sem dinheiro para o aluguel, perdi o teto.','😞');log('',`🏚️ ${N(m)} foi despejado por não pagar o aluguel.`,[m.id,n.id]);}}}}
+    if(itr&&mo){const t=Math.max(1,Math.round(imovValor(i)*.02));if((n.coins||0)>=t){n.coins-=t;const l=byId(facGov(f).leader);if(l&&l!==n)l.coins=(l.coins||0)+t;}}
+    if(i.hip){const h=i.hip,b=bancoDe(h.rid);if(!b){i.hip=null;continue;}const jr=h.v*h.taxa;h.v+=jr;b.emp+=jr;const par=Math.max(2,Math.round(h.v0*.14+jr));
+      if((n.coins||0)>=par){n.coins-=par;h.v=Math.max(0,h.v-par);b.cash+=par;b.emp=Math.max(0,b.emp-par);h.atraso=0;n.cred=Math.min(100,(n.cred==null?50:n.cred)+.4);
+        if(h.v<.5){i.hip=null;remember(n,`quitei a hipoteca de ${IMOV[i.tipo].n}: agora é totalmente meu`,8);think(n,'Ninguém me tira mais isto.','🥳');log('',`🔑 ${N(n)} quitou a hipoteca de ${IMOV[i.tipo].n} em ${regNome(i.rid)}.`,[n.id]);}}
+      else{h.atraso++;if(h.atraso===1)think(n,'Não consegui pagar a parcela da casa... se atrasar mais, o banco toma.','😰');if(h.atraso>=3)imovExecuta(i,n);}}}
+  // bens móveis financiados
+  if(n.bens)for(const bm of n.bens.slice()){if(!(bm.v>0))continue;const b=bancoDe(bm.rid);if(!b){bm.v=0;continue;}const jr=bm.v*bm.taxa;bm.v+=jr;b.emp+=jr;const par=Math.max(1,Math.round(bm.p*.25+jr));
+    if((n.coins||0)>=par){n.coins-=par;bm.v=Math.max(0,bm.v-par);b.cash+=par;b.emp=Math.max(0,b.emp-par);bm.atraso=0;if(bm.v<.5){bm.v=0;const B=BENS.find(x=>x.k===bm.k);remember(n,`terminei de pagar ${B?B.n:'o bem'}`,5);}}
+    else{bm.atraso=(bm.atraso||0)+1;if(bm.atraso>=3){const B=BENS.find(x=>x.k===bm.k);n.bens=n.bens.filter(x=>x!==bm);b.emp=Math.max(0,b.emp-bm.v);b.cash+=Math.round(bm.p*.3);n.cred=Math.max(0,(n.cred==null?50:n.cred)-15);remember(n,`o banco retomou ${B?B.n:'o bem'} por falta de pagamento`,8);think(n,'Levaram meu bem...','😭');log('big',`🔧 O banco retomou ${B?B.n:'um bem'} de ${N(n)}, que parou de pagar as parcelas.`,[n.id]);}}}
+  // bens que rendem: carroça, cavalo, barco e carro ajudam a ganhar a vida
+  if(n.bens&&mo)for(const bm of n.bens)n.coins=(n.coins||0)+(bm.k==='barco'?3:bm.k==='carro'?4:2)*(bm.v>0?.5:1);
+  // quem não tem teto no prédio ou casa própria tenta voltar para a casa de sempre (n.lar fica livre)
+  if(n.lar!=null){const o=imovAll()[n.lar];if(!o||(o.dono!==n.id&&!o.morad.includes(n.id)))n.lar=null;}
+  if(n.lar==null){const c=mine.find(i=>i.tipo==='casa'||i.tipo==='predio');if(c){n.lar=c.id;if(!c.morad.includes(n.id)&&c.dono===n.id&&c.tipo==='casa')c.morad.push(n.id);}}
+}
+function imovHerda(n,heirs){ // a terra, a casa e a dívida passam aos herdeiros
+  const h=heirs&&heirs[0];for(const i of imovDe(n)){imovDespeja(i,'o dono morreu');if(h&&!h._dead){i.dono=h.id;(h.imoveis=h.imoveis||[]).push(i.id);remember(h,`herdei ${IMOV[i.tipo].n} de ${n.name}`,7,n.id);}else{i.dono=i.hip?'banco':null;if(i.hip)imovExecuta(i,null);}}
+  n.imoveis=[];if(h&&n.bens&&n.bens.length){h.bens=(h.bens||[]).concat(n.bens.filter(b=>!(b.v>0)));}
+  if(n.lar!=null){const o=imovAll()[n.lar];if(o)o.morad=o.morad.filter(x=>x!==n.id);}}
+function imovResumo(n){const m=imovDe(n);if(!m.length&&!(n.bens||[]).length&&n.lar==null)return '';const c={};m.forEach(i=>c[i.tipo]=(c[i.tipo]||0)+1);
+  const p=Object.keys(c).map(k=>`${c[k]} ${IMOV[k].n}${c[k]>1?(k==='casa'?'s':k==='predio'?'s':'s'):''}`);const dev=m.reduce((s,i)=>s+(i.hip?i.hip.v:0),0);
+  let t=p.length?'dono de '+p.join(', '):'';if(dev>0)t+=` (hipoteca ${Math.round(dev)}${REGMON[regMon()].sym}${m.some(i=>i.hip&&i.hip.atraso)?' — ATRASADA':''})`;
+  const lar=imovCasaDe(n);if(lar&&lar.dono!==n.id)t+=(t?' · ':'')+`mora de aluguel (${aluguelDe(lar)}${REGMON[regMon()].sym}/ano)`;
+  const bs=(n.bens||[]).map(b=>{const B=BENS.find(x=>x.k===b.k);return B?B.e+B.n+(b.v>0?' (financiado)':''):'';}).filter(Boolean);if(bs.length)t+=(t?' · ':'')+bs.join(', ');return t;}
 
 // ---------------------------------------------------------------------
 // ESPORTES: lazer (treinar, jogar, torcer, apostar) e profissão (atleta e treinador de verdade)
@@ -1462,7 +1613,7 @@ function ecoOpts(n,add,m,c,L2){
     const alvo=L2.find(o=>(n.rel[o.id]||0)>-30&&(n.items.some(k=>ITEMS[k]&&!o.items.includes(k)&&(o.wants[k]||0)>=25)||o.items.some(k=>ITEMS[k]&&!n.items.includes(k)&&(n.wants[k]||0)>=25)));
     if(alvo)add('vida:negociar',16+10*c.soc+8*Math.max(0,T(n,'ambicao')),`quer fazer negócio com ${alvo.name}`,alvo);
   }
-  try{finOpts(n,add);}catch(e){}
+  try{finOpts(n,add);}catch(e){}try{imovOpts(n,add);}catch(e){}
   try{espOpts(n,add,m,c,L2);}catch(e){}
 }
 function lifeOpts(n,add,m,c){
@@ -1605,6 +1756,7 @@ function buildOwnHouse(n){const r=regionOf(n);if(!r||!has('abrigo')||n.isChild)r
   if(Math.random()>chance)return;
   const lim=Math.max(3,Math.floor(((PX.st&&PX.st.get(r.id))||{grass:90}).grass*.3));if(3+(r.builtHouses||0)>=lim)return;
   r.builtHouses=(r.builtHouses||0)+1;(r.donos=r.donos||[]).push(n.id);n.ownHouse=tem+1;
+  try{const o=imovNovo(r.id,'casa',n.id,imovPreco(r.id,'casa'));if(n.lar==null){n.lar=o.id;o.morad.push(n.id);}}catch(e){}
   log('',`🏠 ${N(n)} resolveu construir ${tem?'mais uma casa':'a própria casa'}${n.partner&&byId(n.partner)?' para morar com '+byId(n.partner).name:''}.`,[n.id]);remember(n,'construí minha casa com as minhas mãos',8);shape(n,'diligencia',2,'construiu a própria casa');}
 function doActivity(n,k){
   const A=ACTIVITIES[k],nd=n.needs;
@@ -1836,7 +1988,7 @@ function romance(a,b){
   return true;
 }
 function morningLife(n){
-  n.ageDays++;if(n.hurt>0)n.hurt--;if(!n.isChild&&!AI_OLD){try{goalsTick(n);}catch(e){}try{ecoTick(n);}catch(e){}try{profTick(n);}catch(e){}try{finTick(n);}catch(e){}try{espTick(n);}catch(e){}try{armaTick(n);}catch(e){}}
+  n.ageDays++;if(n.hurt>0)n.hurt--;if(!n.isChild&&!AI_OLD){try{goalsTick(n);}catch(e){}try{ecoTick(n);}catch(e){}try{profTick(n);}catch(e){}try{finTick(n);}catch(e){}try{imovTick(n);}catch(e){}try{espTick(n);}catch(e){}try{armaTick(n);}catch(e){}}
   if(n.isChild){
     if(n.ageDays>=CHILD_DAYS){n.isChild=false;log('big',`🎓 ${N(n)} cresceu e virou adulto(a)! Na próxima conversa da tribo vai escolher sua função.`,[n.id]);think(n,'Cresci! Agora é comigo.','🎓');remember(n,'virei adulto(a)',9);}
     return;
@@ -1917,7 +2069,7 @@ function die(n,cause,where){
   if(n.deve&&heirs.length){const h0=heirs[0];h0.deve=h0.deve||{};for(const k in n.deve)h0.deve[k]=n.deve[k];}
   try{if(heirs.length>1&&(n.coins||0)>=40&&(n.items||[]).length){const h0=heirs[0];heirs.slice(1).filter(h=>T(h,'bondade')<.4&&!h._dead).forEach(h=>{relate(h,h0,-4);relate(h0,h,-2);remember(h,`${h0.name} ficou com as coisas de ${n.name} e eu me senti injustiçado(a)`,6,h0.id);remember(h0,`${h.name} brigou comigo pela herança de ${n.name}`,5,h.id);});
     if(T(h0,'bondade')>.75){const irm=heirs.slice(1).filter(h=>!h._dead&&T(h,'bondade')>=.4);const q=Math.floor((h0.coins||0)*.2/Math.max(1,irm.length));if(q>0&&irm.length){irm.forEach(h=>{h0.coins-=q;h.coins=(h.coins||0)+q;relate(h,h0,6);relate(h0,h,3);remember(h,`${h0.name} me deu parte do que herdou de ${n.name}`,6,h0.id);});remember(h0,`dividi a herança de ${n.name} com meus irmãos`,5);}}}}catch(e){}
-  try{finHerda(n,heirs);}catch(e){}
+  try{finHerda(n,heirs);}catch(e){}try{imovHerda(n,heirs);}catch(e){}
   n._dead=true;SWEEP=true;IDX.delete(n.id);RC.dirty=true;
   log('big',`🕊️ ${N(n)} morreu ${cause}${where?` (${where.toLowerCase().startsWith('a')||where.toLowerCase().startsWith('o')?'em ':'em '}${where})`:''} aos ${n.ageDays} anos${n.kids.length?`, deixando ${n.kids.length} filho(s)`:''}.${n.fame?` Será lembrado(a) como ${n.fame}.`:''}`,[n.id,...n.kids]);
   // relíquias passam adiante: o herdeiro é um filho vivo (ou o cônjuge); sem ninguém, ela fica enterrada com o dono
@@ -4031,7 +4183,14 @@ const LAWS=[
  {id:'armado',name:'Povo armado: todos podem portar armas',fav:{liberdade:.9,guerra:.4,coletivismo:-.4},minEra:2,not:'porte'},
  {id:'manejo',name:'Manejo da mata: só se corta o que volta a crescer',fav:{tradicao:.5,coletivismo:.5},minEra:2},
  {id:'defeso',name:'Defeso: pesca e caça com pausa para reproduzir',fav:{tradicao:.6,fe:.3,coletivismo:.2},minEra:2},
- {id:'rodizio',name:'Rodízio de roças: a terra descansa',fav:{coletivismo:.4,comercio:.2,tradicao:.3},minEra:3}];
+ {id:'rodizio',name:'Rodízio de roças: a terra descansa',fav:{coletivismo:.4,comercio:.2,tradicao:.3},minEra:3},
+ {id:'propriedade',name:'Propriedade privada da terra',fav:{liberdade:.6,comercio:.7,coletivismo:-.8},minEra:2,needs:'agricultura',not:'terracomum'},
+ {id:'terracomum',name:'Terra comum: ninguém é dono da terra',fav:{coletivismo:1,tradicao:.4,comercio:-.4},minEra:1,not:'propriedade'},
+ {id:'hipoteca',name:'Registro de terras e hipoteca',fav:{comercio:.8,tradicao:.2},minEra:3,needs:'escrita',not:'terracomum'},
+ {id:'aluguel',name:'Controle de aluguéis: teto e sem despejo',fav:{coletivismo:.7,liberdade:-.3},minEra:4,needs:'moeda'},
+ {id:'itr',name:'Imposto sobre a terra',fav:{liberdade:-.5,tradicao:.4,coletivismo:.2},minEra:3,needs:'moeda'},
+ {id:'reforma',name:'Reforma agrária: terra ociosa é repartida',fav:{coletivismo:.9,liberdade:-.2},minEra:4,needs:'agricultura',not:'terracomum'}];
+function leiLog(f,verbo,nome,porque){const L=world.leisLog=world.leisLog||[];L.push({d:day,f:f.name,fid:f.id,v:verbo,n:nome,p:porque||''});if(L.length>300)L.splice(0,L.length-300);}
 const REGIMES={teocracia:'teocracia',imperio:'império',bando:'bando com líder',chefia:'chefia',anciaos:'conselho de anciãos',monarquia:'monarquia',republica:'república',democracia:'democracia',ditadura:'ditadura militar'};
 let CULT_SEQ=0;
 function newCulture(parent,where){const c={id:CULT_SEQ++,name:parent?parent.name:'Cultura dos Primeiros',v:{},customs:[],born:day,parent:parent?parent.id:null,root:parent?(parent.root||parent.v):null,
@@ -4252,12 +4411,12 @@ function cultureYear(f){const c=facCult(f),g=facGov(f),l=byId(g.leader),cap=MAP.
 function ecoPressure(f){let w=1;MAP.regions.forEach(r=>{if(r.eco&&r.eco.m<w&&regionFac(r)===f)w=r.eco.m;});return w<0.6?(0.6-w)/0.35:0;} // 0..~1: quanto a natureza de suas terras está arruinada
 function lawScore(f,L){const v=facCult(f).v;let s=0;for(const k in L.fav)s+=v[k]*L.fav[k];if(L.id==='manejo'||L.id==='defeso'||L.id==='rodizio')s+=ecoPressure(f)*45;const l=byId(facGov(f).leader);if(l){if(L.id==='servico'||L.id==='castigo')s+=T(l,'ambicao')*20;if(L.id==='partilha')s+=T(l,'bondade')*20;if(L.id==='assembleia'||L.id==='crenca')s+=T(l,'curiosidade')*15;}return s;}
 function lawsYear(f){f.laws=f.laws||[];
-  if(f.humor<-30&&f.laws.length&&Math.random()<.1){const id=f.laws[f.laws.length-1],L0=lawFind(id);f.laws.pop();f.humor=-10;log('big',`📜 Pressionado pelo povo descontente, ${f.name} revogou a lei "${L0?L0.name:id}".`,[]);return;}
+  if(f.humor<-30&&f.laws.length&&Math.random()<.1){const id=f.laws[f.laws.length-1],L0=lawFind(id);f.laws.pop();f.humor=-10;leiLog(f,'revogou',L0?L0.name:id,'pressionado pelo povo descontente');log('big',`📜 Pressionado pelo povo descontente, ${f.name} revogou a lei "${L0?L0.name:id}".`,[]);return;}
   if(Math.random()>0.12)return;
   const c=LAWS.filter(L=>!f.laws.includes(L.id)&&world.era>=L.minEra&&(!L.needs||has(L.needs))&&!(L.not&&f.laws.includes(L.not))).map(L=>[L,lawScore(f,L)]).filter(x=>x[1]>18).sort((a,b)=>b[1]-a[1])[0];
-  if(c){f.laws.push(c[0].id);log('big',`📜 ${f.name} criou uma lei: <b>${c[0].name}</b>.`,[]);weekNote('gov',`${f.name} criou a lei "${c[0].name}"`);return;}
+  if(c){f.laws.push(c[0].id);leiLog(f,'criou',c[0].name,'por vontade da própria sociedade');log('big',`📜 ${f.name} criou uma lei: <b>${c[0].name}</b>.`,[]);weekNote('gov',`${f.name} criou a lei "${c[0].name}"`);return;}
   const bad=f.laws.map(id=>lawFind(id)).filter(Boolean).map(L=>[L,lawScore(f,L)]).filter(x=>x[1]<2)[0];
-  if(bad){f.laws=f.laws.filter(x=>x!==bad[0].id);log('',`📜 ${f.name} revogou a lei "${bad[0].name}".`,[]);}}
+  if(bad){f.laws=f.laws.filter(x=>x!==bad[0].id);leiLog(f,'revogou',bad[0].name,'já não combinava com o povo');log('',`📜 ${f.name} revogou a lei "${bad[0].name}".`,[]);}}
 const hasLaw=(f,id)=>!!(f&&f.laws&&f.laws.includes(id));
 function regimeOf(f){const v=facCult(f).v,e=world.era;
   if(f.decreto&&f.decreto.ate>day&&REGIMES[f.decreto.id])return f.decreto.id;
@@ -6011,8 +6170,8 @@ let livroTab='tempo',livroEra=-1;
 function livroAbre(t){if(t)livroTab=t;let el=document.getElementById('livro');if(!el){el=document.createElement('div');el.id='livro';document.body.appendChild(el);}el.style.display='flex';livroRender();}
 function livroFecha(){const el=document.getElementById('livro');if(el)el.style.display='none';}
 function livroRender(){const el=document.getElementById('livro');if(!el||el.style.display==='none')return;
-  const tabs=[['tempo','📜 Linha do tempo'],['casas','🏰 Casas'],['rotas','🚚 Rotas e tronos'],['eras','🗿 Eras'],['povos','🌍 Povos e culturas'],['reliq','🏺 Relíquias'],['inv','💡 Invenções'],['mal','😈 Crimes'],['saber','📚 Saberes'],['busca','🔎 Buscar'],['teste','🧪 Autoteste e pular anos']];
-  let body='';try{body=livroTab==='rotas'?livroRotas():livroTab==='casas'?livroCasas():livroTab==='eras'?livroEras():livroTab==='povos'?livroPovos():livroTab==='reliq'?livroReliquias():livroTab==='inv'?livroInvencoes():livroTab==='mal'?livroCrimes():livroTab==='saber'?livroSaberes():livroTab==='busca'?livroBuscaTab():livroTab==='teste'?livroTeste():livroTempo();}catch(e){console.error(e);body='<div class="hint">Não foi possível montar esta aba.</div>';}
+  const tabs=[['tempo','📜 Linha do tempo'],['casas','🏰 Casas'],['rotas','🚚 Rotas e tronos'],['eras','🗿 Eras'],['povos','🌍 Povos e culturas'],['reliq','🏺 Relíquias'],['leis','⚖️ Leis'],['terra','🏘️ Terras e imóveis'],['inv','💡 Invenções'],['mal','😈 Crimes'],['saber','📚 Saberes'],['busca','🔎 Buscar'],['teste','🧪 Autoteste e pular anos']];
+  let body='';try{body=livroTab==='rotas'?livroRotas():livroTab==='casas'?livroCasas():livroTab==='eras'?livroEras():livroTab==='povos'?livroPovos():livroTab==='reliq'?livroReliquias():livroTab==='inv'?livroInvencoes():livroTab==='leis'?livroLeis():livroTab==='terra'?livroTerras():livroTab==='mal'?livroCrimes():livroTab==='saber'?livroSaberes():livroTab==='busca'?livroBuscaTab():livroTab==='teste'?livroTeste():livroTempo();}catch(e){console.error(e);body='<div class="hint">Não foi possível montar esta aba.</div>';}
   el.innerHTML=`<div class="livroBox"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">📖 Livro do Mundo <span class="hint">· ano ${day}</span></b><button onclick="livroFecha()">✕ Fechar</button></div><div class="tabs">${tabs.map(([k,l])=>`<button class="${livroTab===k?'on':''}" onclick="livroAbre('${k}')">${l}</button>`).join('')}</div><div class="livroCorpo">${body}</div></div>`;}
 function livroTempo(){casasInit();const L=world.timeline;const opt=[`<option value="-1">Todas as eras</option>`].concat(ERAS.map((E,i)=>i<=world.era?`<option value="${i}" ${livroEra===i?'selected':''}>${E.e} ${E.name}</option>`:'')).join('');
   const f=(livroEra<0?L:L.filter(x=>x.e===livroEra)).slice(-400).reverse();
@@ -6025,6 +6184,16 @@ function livroCasas(){casasInit();const m=casasConta();const nomeReg=id=>(MAP.re
     return `<div class="tl"><span style="font-size:18px">${c.emoji}</span> <b style="color:${casaCor(s)}">Casa ${s}</b> · ${o.n.toLocaleString('pt-BR')} vivos <span class="hint">· desde o ano ${c.fundada||1}${c.fundador?' · fundada por '+c.fundador:''} · ${regs}${gov.length?' · 👑 governa '+gov.join(', '):''}</span></div>`;}).join('');
   return `<div class="hint">${vivas.length} Casas com gente viva · ${ext.length} extintas</div>${din?`<h4>Dinastias</h4>${din}`:''}${rv?`<h4>Rivalidades</h4>${rv}`:''}<h4>Casas vivas</h4>${lin||'<div class="hint">Nenhuma ainda.</div>'}${ext.length?`<h4>Casas extintas</h4><div class="hint">${ext.slice(0,40).map(([s,c])=>`${c.emoji} ${s} (pico ${c.pico||'?'}, extinta no ano ${c.extinta})`).join(' · ')}</div>`:''}`;}
 function livroEras(){casasInit();let h='';ERAS.forEach((E,i)=>{const r=world.eraLog[i];if(r)h+=`<div class="box"><b>${E.e} ${E.name}</b> <span class="hint">${E.sub} · anos ${r.de}–${r.ate} (${r.ate-r.de} anos)</span><div>👥 ${r.pop.toLocaleString('pt-BR')} habitantes · 🌍 ${r.povos} povo(s) · 🏘️ ${r.regioes} regiões · ⚔️ ${r.guerras} guerra(s) · 💡 ${r.descobertas} descoberta(s) · 🏴 ${r.secessoes} separação(ões) · 🏰 ${r.casas} Casas${r.topo?` (maior: ${r.topo})`:''}</div>${r.famosos.length?`<div class="hint">Famosos: ${r.famosos.join(', ')}</div>`:''}</div>`;else if(i===world.era){const meta=ERA_ANOS[i]||0,at=day-(world.eraStart||1);h+=`<div class="box" style="border-color:#f2c94c"><b>${E.e} ${E.name}</b> <span class="hint">${E.sub} · era atual · há ${at} anos${meta?` (dura pelo menos ${meta})`:''}</span></div>`;}else h+=`<div class="hint" style="margin:4px 0">${E.e} ${E.name} · ${E.sub} — ainda não chegou</div>`;});return h;}
+function livroLeis(){const F=facs().filter(f=>f.alive);const lg=(world.leisLog||[]).slice().reverse();
+  const por=F.map(f=>{const L=(f.laws||[]).map(id=>lawFind(id)).filter(Boolean);return `<div class="box"><b><span style="color:${f.color}">●</span> ${f.name}</b> <span class="hint">· ${REGIMES[f.regime]||''}</span>${L.length?L.map(l=>`<div>⚖️ ${escH(l.name)}</div>`).join(''):'<div class="hint">Nenhuma lei ainda: vale o costume.</div>'}</div>`;}).join('');
+  return `<div class="hint">As sociedades criam e revogam leis por conta própria, conforme a cultura e o humor do povo. Aqui você vê todas.</div><h4>Leis em vigor, por povo</h4>${por||'<div class="hint">Ainda não há povos organizados.</div>'}<h4>Últimas decisões</h4>${lg.length?lg.slice(0,80).map(x=>`<div class="tl"><span class="hint">ano ${x.d}</span> 📜 <b>${escH(x.f)}</b> ${x.v} "${escH(x.n)}" <span class="hint">${escH(x.p)}</span></div>`).join(''):'<div class="hint">Nenhuma lei criada ainda.</div>'}`;}
+function livroTerras(){const L=imovAll();if(!L.length)return '<div class="hint">Ninguém é dono de nada ainda: a terra é de todos.</div>';
+  const tot={},hip=L.filter(i=>i.hip).length,ban=L.filter(i=>i.dono==='banco').length;L.forEach(i=>tot[i.tipo]=(tot[i.tipo]||0)+1);
+  const reg=MAP.regions.filter(r=>r.pt!=null&&r.founded!=null&&(r.nImov||0)>0).sort((a,b)=>b.pt-a.pt).slice(0,25);
+  const ric=NPCS.filter(n=>!n._dead&&(n.imoveis||[]).length).sort((a,b)=>imovDe(b).length-imovDe(a).length).slice(0,25);
+  return `<div class="hint">${L.length} imóveis registrados · ${Object.keys(tot).map(k=>IMOV[k].e+' '+tot[k]).join(' · ')} · ${hip} com hipoteca · ${ban} nas mãos do banco</div>
+  <h4>Preço da terra por região <span class="hint">(1,00 = preço base)</span></h4>${reg.map(r=>`<div class="tl">📍 ${r.name} <b>${(r.pt||1).toFixed(2)}</b> ${r.pt>2?'🔥 bolha':r.pt<.7?'🧊 em baixa':''}</div>`).join('')||'<div class="hint">Mercado ainda não existe.</div>'}
+  <h4>Maiores proprietários</h4>${ric.map(n=>`<div class="tl">${N(n)} <span class="hint">· ${imovResumo(n)}</span></div>`).join('')||'<div class="hint">nenhum</div>'}`;}
 function livroReliquias(){const L=world.relics||[];if(!L.length)return '<div class="hint">Nenhuma relíquia surgiu ainda neste mundo.</div>';
   return L.slice().reverse().map(r=>{const vivo=r.dono!=null&&byId(r.dono);const dono=r.donoNome==='enterrada'?'⚰️ enterrada, perdida':vivo?'👤 '+vivo.name:'👤 '+(r.donoNome||'desconhecido');
   return `<div class="box"><b>🏺 ${String(r.nome).replace(/</g,'&lt;')}</b> <span class="hint">· ano ${r.dia}</span><br>${dono}</div>`;}).join('');}
@@ -7173,7 +7342,10 @@ function drawPix(t,ar,res){
   {const nh=s.houses.length;if(pxTier()>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nb=Math.min(14,nh>>1);for(let k=0;k<nb;k++){const rn=runs[(k*7+3)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=[.22,.3,.12,.4][k%4],p=(((t/1000*sp*dir+k*5.3)%len)+len)%len+rn.a,off=dir*(.38+(k%3)*.04),ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.4,f:()=>pxBicho(x,y,k,t,dir)});}}}}
   // gente
   const arr=hereNPCs(),crowd=arr.length>60;
+  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return true;if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
   arr.forEach(n=>{const i=n.x/PXU-.5,j=n.y/PXU-.5,[x,y]=pxP(i,j);if(!vis(x,y))return;
+    if(dentroDe(n)&&selected!==n){ // entrou no prédio: some do pátio; só aparece o sinal na porta
+      items.push({d:i+j+.6,f:()=>{if(n.task==='dormir'){const z=Math.floor(t/500)%3;pxR(x+2,y-12-z,1,1,'#ffffff');if(z>0)pxR(x+4,y-14-z,2,1,'#ffffff');}else{pxR(x+2,y-10,2,2,'#ffd34a');}}});return;}
     items.push({d:i+j+.6,f:()=>{pxPerson(n,x,y,t,selected===n&&mode==='morador',hoverNpc===n);ISO.scr.set(n.id,[x*PX.S,y*PX.S-7]);}});
     // lenhador: quem está trabalhando com madeira derruba uma árvore por perto
     if(n.task==='trabalho'&&n.action==='construir'&&atTarget(n)&&Math.random()<.01)pxCutAt(s,Math.round(i)+((Math.random()*5-2)|0),Math.round(j)+((Math.random()*5-2)|0),false);});
