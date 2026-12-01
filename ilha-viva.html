@@ -291,6 +291,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
 //   [S57] PROPRIEDADE (terra, casa, fazenda, pasto, prédio, agropecuária; compra, aluguel, especulação, hipoteca, bens financiados; leis visíveis no Livro) — fica depois de finResumo
 //   [S58] TERMAS, ESTUFA E SALINA (3 obras com sprites por clima/época/dono, uso pelos habitantes: banhar/estufar/salgar/zelar; dono, perdas e Livro) — fica antes de PXS_IDS
 //   [S59] MEDO DO DESCONHECIDO / AUTOPRESERVAÇÃO (distância cansa, dá fome e pode matar; fogo/abrigo/grupo/familiaridade reduzem; decisões pesam distância e cansaço) — fica antes de decide()
+//   [S60] CUSTO E RIQUEZA (custo(): comida antes da moeda, moedas depois; casa/ponto/obras custam; classes miséria→elite, Gini, esmola, pobreza crônica) — logo após priceOf
 //   [S53] CIDADE ISOMÉTRICA 2.5D (câmera fixa, segue um habitante, entra nos prédios)
 //   [S52] SENTIMENTOS entre pessoas (amizade, inveja, ciúme, desprezo...) e opinião sobre governo/economia
 //   [S51] CASAS (nomes de família), DINASTIAS, LINHA DO TEMPO, RESUMO DAS ERAS E
@@ -538,6 +539,62 @@ const ITEMS={
 const itemAvail=k=>has('troca')&&has(ITEMS[k].req);
 const priceOf=k=>{const b=has('moeda')?{res:'coins',amt:ITEMS[k].price*3,sym:(typeof REGMON!=='undefined'&&REGMON[regMon()]?REGMON[regMon()].sym:'🪙')}:{res:'food',amt:ITEMS[k].price,sym:'🍖'};b.amt=Math.max(1,Math.round(b.amt*mercadoMult(k)*(has('moeda')?(world.preco||1):1)));return b;};
 const canPay=(n,k)=>{const p=priceOf(k);return n[p.res]>=p.amt+(p.res==='food'?1:0);};
+
+// =====================================================================
+// [S60] CUSTO E RIQUEZA — tudo que se faz tem um custo; antes da moeda paga-se em comida (a reserva do dia a dia),
+// depois em moedas. Quem paga é o morador; parte vai para quem trabalha na obra, parte some (material).
+// A riqueza (patrimônio) frente à mediana do mundo separa miséria, pobres, remediados, ricos e elite;
+// quem vive anos na pobreza sofre (fome, doença, revolta) e quem tem muito teme perder e pode dar esmola.
+// =====================================================================
+const CUSTO_UN={casa:2,casaMais:3,ponto:2,cura:1,aula:1}; // unidades-base (1 un = 1 comida antes da moeda; 3 moedas × preço do mundo depois)
+function moedaSym(){try{return has('moeda')&&typeof REGMON!=='undefined'&&REGMON[regMon()]?REGMON[regMon()].sym:'🪙';}catch(e){return '🪙';}}
+function custo(tipo,mult){const un=(CUSTO_UN[tipo]!=null?CUSTO_UN[tipo]:(+tipo||1))*(mult||1),mo=has('moeda');
+  return {res:mo?'coins':'food',amt:Math.max(1,Math.round(mo?un*3*(world.preco||1):un)),sym:mo?moedaSym():'🍖',un};}
+const custoTxt=c=>`${c.amt} ${c.sym}`;
+function podePagar(n,c){return (n[c.res]||0)>=c.amt+(c.res==='food'?1:0);}
+function pagaCusto(n,c,rid){ // desconta de n; 60% vai a quem constrói na região (mão de obra), o resto é material
+  if(!podePagar(n,c))return false;n[c.res]-=c.amt;world.gasto=(world.gasto||0)+c.amt;
+  try{const o=members(rid==null?n.region:rid).filter(m=>m!==n&&!m.isChild&&!m._dead).sort((a,b)=>((b.skill&&b.skill.construir)||0)-((a.skill&&a.skill.construir)||0))[0];
+    if(o){const g=Math.round(c.amt*.6);if(c.res==='coins')o.coins=(o.coins||0)+g;else o.food=Math.min(foodCap(),(o.food||0)+g);}}catch(e){}
+  return true;}
+function semFundos(n,oQue,c){ // o desejo que o bolso não cobre: pesa na cabeça de quem tem pouco
+  if(n._semFd===day)return;n._semFd=day;n._semF=(n._semF||0)+1;
+  think(n,`Queria ${oQue}, mas custa ${custoTxt(c)} e não tenho...`,'😞');if(n._semF%3===1)remember(n,`não consegui pagar ${oQue} (${custoTxt(c)})`,4);}
+const CLASSES=[{id:'miseria',n:'miséria',e:'🥀'},{id:'pobre',n:'pobre',e:'🪹'},{id:'remediado',n:'remediado',e:'🙂'},{id:'rico',n:'rico',e:'💎'},{id:'elite',n:'elite',e:'👑'}];
+const RIQ={d:-1,ref:1,med:0,gini:0,cnt:[0,0,0,0,0],ricos:{},pobres:{},max:0};
+function riqRecalc(){if(RIQ.d===day||typeof NPCS==='undefined')return;RIQ.d=day;
+  const L=[],P=[];for(const n of NPCS){if(n.isChild||n._dead)continue;const p=patrimonio(n);L.push(p);P.push([n,p]);}
+  L.sort((a,b)=>a-b);RIQ.med=L.length?L[Math.floor(L.length/2)]:0;RIQ.ref=Math.max(RIQ.med,has('moeda')?20:6);RIQ.max=L.length?L[L.length-1]:0;
+  RIQ.cnt=[0,0,0,0,0];RIQ.ricos={};RIQ.pobres={};
+  for(const [n,p] of P){const r=p/RIQ.ref,c=r<.25?0:r<.7?1:r<2?2:r<6?3:4;n._cl=c;RIQ.cnt[c]++;
+    if(c>=3)(RIQ.ricos[n.region]=RIQ.ricos[n.region]||[]).push(n.id);else if(c<=1)(RIQ.pobres[n.region]=RIQ.pobres[n.region]||[]).push(n.id);}
+  // Gini: 0 = todos iguais, 1 = um só tem tudo
+  let s=0,cum=0;const N_=L.length,tot=L.reduce((a,b)=>a+Math.max(0,b),0);if(N_>1&&tot>0){L.forEach((v,i)=>{s+=(i+1)*Math.max(0,v);});RIQ.gini=Math.max(0,Math.min(1,(2*s)/(N_*tot)-(N_+1)/N_));}else RIQ.gini=0;}
+function classe(n){riqRecalc();return n._cl==null?2:n._cl;}
+function classeTxt(n){const c=CLASSES[classe(n)];return `${c.e} ${c.n}`;}
+function riquezaTick(n){ // todo ano, por habitante adulto
+  if(n.isChild)return;const cl=classe(n);
+  n._pobreDias=cl<=1?(n._pobreDias||0)+1:Math.max(0,(n._pobreDias||0)-2);
+  if(n._pobreDias>=3){ // pobreza crônica: amargura, desconfiança, inveja de quem tem muito
+    shape(n,'confianca',-.4,'vive na pobreza');
+    if(Math.random()<.3){const ids=RIQ.ricos[n.region];if(ids&&ids.length){const o=byId(R(ids));if(o&&o!==n&&!o._dead){relate(n,o,-3);if(Math.random()<.3){think(n,`${o.name} tem tanto e eu quase nada...`,'😒');remember(n,`a riqueza de ${o.name} me revolta`,5,o.id);}}}}
+    else if(Math.random()<.15)think(n,'A vida é dura... falta tudo.','🥀');}
+  if(cl>=3){ // rico: respeito, medo de perder e, se tem bom coração, esmola
+    for(const o of members(n.region).slice(0,40))if(o!==n&&Math.random()<.04)relate(o,n,cl>=4?1:.5);
+    if(T(n,'bondade')>0&&Math.random()<.2+.2*T(n,'bondade')){const ids=RIQ.pobres[n.region];const p=ids&&ids.length&&byId(R(ids));
+      if(p&&p!==n&&!p._dead){const c=custo(1,cl>=4?2:1);if(n[c.res]>=c.amt+(c.res==='food'?2:5)){n[c.res]-=c.amt;p[c.res]=c.res==='food'?Math.min(foodCap(),(p.food||0)+c.amt):(p.coins||0)+c.amt;
+        relate(p,n,10);relate(n,p,3);remember(p,`${n.name} me ajudou quando eu mais precisava`,7,n.id);remember(n,`ajudei ${p.name} com ${custoTxt(c)}`,4,p.id);shape(n,'bondade',.8,'deu esmola');
+        if(cl>=4||Math.random()<.2)log('',`🤲 ${N(n)} (${CLASSES[cl].n}) ajudou ${N(p)}, que passava necessidade.`,[n.id,p.id]);}}}}}
+// quanto cada coisa custa hoje (para o Livro)
+function tabelaCustos(){const T_=[['casa própria','casa'],['mais uma casa','casaMais'],['lugar de convivência','ponto'],['tratamento (cura)','cura'],['aula','aula']];return T_.map(([n,k])=>[n,custoTxt(custo(k))]);}
+// obra coletiva (Arquiteto): o povo da região ativa financia; sem dinheiro a obra anda devagar
+function obraFinancia(p,r){try{if(p.byPlayer||!world||MAP.regions[r.id]!==r||r.id!==world.active)return;
+  const un=Math.max(1,Math.round(p.cost/8)),c=custo(un);let falta=c.amt;
+  const ad=members(r.id).filter(m=>!m.isChild&&!m._dead).sort((a,b)=>patrimonio(b)-patrimonio(a)).slice(0,6);
+  if(p.dono!=null){const d=byId(p.dono);if(d&&!d._dead){const q=Math.min(falta,Math.ceil(c.amt*.5),Math.max(0,(d[c.res]||0)-(c.res==='food'?1:0)));if(q>0){d[c.res]-=q;falta-=q;world.gasto=(world.gasto||0)+q;}}}
+  for(const m of ad){if(falta<=0)break;const q=Math.min(falta,Math.ceil(c.amt/3),Math.max(0,(m[c.res]||0)-(c.res==='food'?1:0)));if(q>0){m[c.res]-=q;falta-=q;world.gasto=(world.gasto||0)+q;if(q>=2)remember(m,`ajudei a pagar ${obraNome(p)}`,3);}}
+  p.fin=Math.max(.25,1-falta/c.amt);p.preco=c.amt;p.sym=c.sym;
+  if(p.fin<.7&&OBRA[p.obra].custo>=12)log('',`💸 ${r.name} não juntou tudo para ${obraNome(p)} (custa ${custoTxt(c)}): a obra vai devagar.`,[]);}catch(e){console.error(e);}}
 
 // =====================================================================
 // [S06] ESTADO
@@ -896,7 +953,7 @@ function decide(n){
       return neuralGate(n,[
         GD('fome:buscar',lw(35+30*T(n,'diligencia')),()=>{const k=has('agricultura')&&n.skill.plantar>=n.skill.coletar?'plantar':R(regionAllows(activeRegion(),'mar')?['coletar','pescar']:['coletar']);return setTask(n,'atividade:'+k,null,'procurando o que comer',ACTIVITIES[k].e);}),
         rich?GD('fome:pedir',lw(15+30*T(n,'sociabilidade')+25*T(n,'confianca')),()=>setTask(n,'pedir','centro','procurando alguém pra pedir comida','🥺')):null,
-        rich?GD('fome:pegar',lw(12-35*T(n,'bondade')+20*T(n,'coragem')+(nd.fome<15?20:0)),()=>{n.stealFrom=rich.id;think(n,`${rich.name} tem comida guardada... ninguém vai notar.`,'😈');return setTask(n,'pegar',rich.home,`indo pegar comida de ${rich.name}`,'🤫');}):null]);
+        rich?GD('fome:pegar',lw(12-35*T(n,'bondade')+20*T(n,'coragem')+(nd.fome<15?20:0)+(classe(n)<=0?12:0)),()=>{n.stealFrom=rich.id;think(n,`${rich.name} tem comida guardada... ninguém vai notar.`,'😈');return setTask(n,'pegar',rich.home,`indo pegar comida de ${rich.name}`,'🤫');}):null]);
     }
   }
   if(!AI_OLD)return scoreDecide(n);
@@ -1857,19 +1914,22 @@ function buildOwnHouse(n){const r=regionOf(n);if(!r||n.isChild)return;
   const chance=tem===0?.3+esp:Math.max(0,.06+esp-tem*.12);
   if(Math.random()>chance)return;
   const lim=Math.max(3,Math.floor(((PX.st&&PX.st.get(r.id))||{grass:90}).grass*.3));if((r.builtHouses||0)>=lim)return;
+  const cc=custo(tem?'casaMais':'casa');if(!podePagar(n,cc)){semFundos(n,tem?'mais uma casa':'a própria casa',cc);return;}
+  pagaCusto(n,cc,r.id);
   r.builtHouses=(r.builtHouses||0)+1;(r.donos=r.donos||[]).push(n.id);n.ownHouse=tem+1;
   // ONDE: cada um escolhe o próprio lugar — junto de uma casa de vizinho (quem gosta de gente) ou onde está pisando (quem prefere sossego)
   try{const st=PX.st&&PX.st.get(r.id),viz=st&&st.houses.filter(h=>h.prog>=1);let at={i:Math.round(n.x/PXU-.5),j:Math.round(n.y/PXU-.5),dono:n.id};
     if(viz&&viz.length&&Math.random()<(.4+(T(n,'sociabilidade')||0)*.4)){const h=R(viz);at={i:h.i+((Math.random()*5-2)|0),j:h.j+((Math.random()*5-2)|0),dono:n.id};}
     (r.obras=r.obras||[]).push(at);}catch(e){}
   try{const o=imovNovo(r.id,'casa',n.id,imovPreco(r.id,'casa'));if(n.lar==null){n.lar=o.id;o.morad.push(n.id);}}catch(e){}
-  log('',`🏠 ${N(n)} resolveu construir ${tem?'mais uma casa':'a própria casa'}${n.partner&&byId(n.partner)?' para morar com '+byId(n.partner).name:''}.`,[n.id]);remember(n,'construí minha casa com as minhas mãos',8);shape(n,'diligencia',2,'construiu a própria casa');}
+  log('',`🏠 ${N(n)} resolveu construir ${tem?'mais uma casa':'a própria casa'} (custou ${custoTxt(cc)})${n.partner&&byId(n.partner)?' para morar com '+byId(n.partner).name:''}.`,[n.id]);remember(n,'construí minha casa com as minhas mãos',8);shape(n,'diligencia',2,'construiu a própria casa');}
 // o habitante decide levantar um lugar de convivência (roda de pedras, fogueira, praça) onde o povo se junta; nasce das casas já feitas, nunca pronto
 function buildPonto(n){const r=regionOf(n);if(!r||n.isChild||(r.builtHouses||0)<2)return;
   const ps=r.pontos=r.pontos||[],lim=1+Math.floor((r.builtHouses||0)/8);if(ps.length>=lim)return;
   if(Math.random()>.12+Math.max(0,T(n,'sociabilidade')||0)*.2)return;
   const tipo=has('escrita')?'praca':has('fogo')?'fogueira':'roda',i=Math.round(n.x/PXU-.5),j=Math.round(n.y/PXU-.5);
   if(ps.some(p=>Math.hypot(p.i-i,p.j-j)<8))return;
+  const cp=custo('ponto');if(!podePagar(n,cp)){semFundos(n,'um lugar para o povo se juntar',cp);return;}pagaCusto(n,cp,r.id);
   ps.push({i,j,tipo,dono:n.id});
   log('',`🔥 ${N(n)} reuniu o povo e levantou ${tipo==='praca'?'uma praça':tipo==='fogueira'?'uma fogueira de convivência':'uma roda de pedras'} para o povo se encontrar.`,[n.id]);remember(n,'criei um lugar onde o povo se junta',8);shape(n,'sociabilidade',2,'criou um lugar de convivência');}
 function doActivity(n,k){
@@ -2103,7 +2163,7 @@ function romance(a,b){
   return true;
 }
 function morningLife(n){
-  n.ageDays++;if(n.hurt>0)n.hurt--;if(!n.isChild&&!AI_OLD){try{goalsTick(n);}catch(e){}try{ecoTick(n);}catch(e){}try{profTick(n);}catch(e){}try{finTick(n);}catch(e){}try{imovTick(n);}catch(e){}try{espTick(n);}catch(e){}try{armaTick(n);}catch(e){}}
+  n.ageDays++;if(n.hurt>0)n.hurt--;if(!n.isChild&&!AI_OLD){try{goalsTick(n);}catch(e){}try{ecoTick(n);}catch(e){}try{profTick(n);}catch(e){}try{finTick(n);}catch(e){}try{imovTick(n);}catch(e){}try{riquezaTick(n);}catch(e){}try{espTick(n);}catch(e){}try{armaTick(n);}catch(e){}}
   if(n.isChild){
     if(n.ageDays>=CHILD_DAYS){n.isChild=false;log('big',`🎓 ${N(n)} cresceu e virou adulto(a)! Na próxima conversa da tribo vai escolher sua função.`,[n.id]);think(n,'Cresci! Agora é comigo.','🎓');remember(n,'virei adulto(a)',9);}
     return;
@@ -2156,6 +2216,7 @@ function deathRisk(n){
   if(n.task==='trabalho'&&r&&r.id==='operario')parts.fabrica=0.0015;
   if(season().name==='Inverno'&&!has('abrigo'))parts.frio=0.0015*(has('fogo')&&!world.fireOut?0.5:1);else if(isNight()&&!has('abrigo'))parts.frio=0.0008*(has('fogo')&&!world.fireOut?0.5:1);
   if(n._relN>0)parts.relento=0.0015*Math.min(3,n._relN)*(n.isChild?2:1)*(1-abrigoSeg()*.5)*(season().name==='Inverno'?1.6:1);
+  if(n._pobreDias>=3)parts.miseria=Math.min(.012,.0012*n._pobreDias)*(has('medicina')?.5:1)*(n.isChild?1.5:1);
   if(n.isChild&&n._soH>0)parts.sozinha=Math.min(.06,0.004*n._soH*(isNight()?1.5:1)*(1-abrigoSeg()*.4)*(has('lanca')?.8:1));
   let mult=1;if(herb)mult*=0.9;if(med)mult*=0.6;if(n.ageDays>=ELDER_AGE&&T(n,'coragem')>0.3)mult*=1.1;
   let total=0;for(const k in parts){parts[k]*=mult;total+=parts[k];}
@@ -2167,7 +2228,7 @@ const CAUSES={
   infancia:()=>R(['de uma doença de criança','de uma febre muito alta']),
   fome:()=>'de fome',ferimento:()=>'por causa dos ferimentos',caca:()=>R(['durante uma caçada','atacado(a) por um bicho na caçada']),
   mar:()=>R(['no mar, durante uma tempestade','quando o barco virou']),exploracao:()=>R(['num acidente enquanto explorava','depois de escorregar num penhasco']),
-  relento:()=>R(['de uma doença pega ao dormir ao relento','atacado(a) por um bicho durante a noite, sem teto','de frio e umidade, dormindo sem teto']),sozinha:()=>R(['perdido(a) longe de casa, sem os pais','atacado(a) por um animal quando vagava sozinho(a)','de frio e fome, longe dos pais']),
+  miseria:()=>R(['de miséria, sem comida nem remédio','de uma doença que o dinheiro não pôde tratar','de fome e abandono, depois de anos de pobreza']),relento:()=>R(['de uma doença pega ao dormir ao relento','atacado(a) por um bicho durante a noite, sem teto','de frio e umidade, dormindo sem teto']),sozinha:()=>R(['perdido(a) longe de casa, sem os pais','atacado(a) por um animal quando vagava sozinho(a)','de frio e fome, longe dos pais']),
   fabrica:()=>'num acidente na fábrica',frio:()=>'de frio, numa noite gelada',
 };
 function rollDeath(n){if(totalPop()<=SURV_FLOOR&&n.ageDays<90)return false;curAI='deuz';try{return rollDeath0(n);}finally{curAI='chronos';}}
@@ -2595,9 +2656,21 @@ function worldMorning(){
 function duelOf(n){return n.duelWith&&(byId(n.duelWith)||(PXWAR&&PXWAR.g.find(g=>g.id===n.duelWith)))||null;}
 // casa própria (ou da família) já erguida na cidade: é lá que a pessoa dorme; sem casa, dorme no acampamento
 function casaPossivel(n){try{const st=PX.st&&PX.st.get(n.region);if(!st)return null;const fam=[n.id,n.partner,...(n.parents||[])].filter(x=>x!=null);
-  let b=null;for(const h of st.houses){if(h.prog<1||h.dono==null||!fam.includes(h.dono))continue;if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}return b;}catch(e){return null;}}
-// lotação máxima pelo tamanho da casa (nível 0 cabana … 4 prédio); o que não cabe dorme ao relento
-const casaCap=h=>[3,4,6,10,16][Math.max(0,Math.min(4,h.lv|0))]+(h.hub?6:0);
+  const prop=has('moeda');
+  let b=null;for(const h of st.houses){if(h.prog<1||h.dono==null||!fam.includes(h.dono))continue;
+    // com propriedade privada: só dorme na casa o dono, quem ele convida (cônjuge, filhos menores, pais idosos, e filhos adultos/outros parentes se for generoso)
+    if(prop&&h.dono!==n.id&&!convidado(n,h))continue;
+    if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}return b;}catch(e){return null;}}
+function convidado(n,h){const d=byId(h.dono);if(!d)return false;if(d.partner===n.id||n.partner===d.id)return true;
+  if(n.isChild&&(n.parents||[]).includes(d.id))return true;
+  if((n.parents||[]).includes(d.id)||(d.parents||[]).includes(n.id))return n.ageDays>=ELDER_AGE-5||T(d,'bondade')>.5||((n.id*7+d.id)%3===0);
+  return false;}
+// lotação máxima pelo tamanho (nível 0 cabana … 4 prédio): em sociedades primitivas a casa é coletiva e apertada;
+// com propriedade privada a casa é de quem a possui e dos convidados, e as construções grandes crescem com a era (prédios modernos: centenas)
+const casaCap=h=>{const lv=Math.max(0,Math.min(4,h.lv|0));
+  if(!has('moeda'))return [3,4,6,10,16][lv]+(h.hub?6:0);
+  const mod=has('eletricidade')||world.era>=ERAS.length-3;
+  return (mod?[4,8,30,120,400]:[4,6,12,30,80])[lv]+(h.hub?20:0);};
 // ao cair da noite: reparte os moradores pelas casas (crianças primeiro, depois os donos) e marca quem dorme sem teto
 const TETO=new WeakMap();let NOITE=0;
 function moradiaNoite(){NOITE++;const occ=new Map(),cand=new Map();let sem=0;
@@ -5219,8 +5292,9 @@ function renderInfo(){if(view==='mapa'||!started)return renderMapInfo();if(mode=
    ${n.sp&&n.sp.k?`<div>🏅 ${espResumo(n)}</div>`:''}
    ${armaResumo(n)?`<div>⚔️ ${armaResumo(n)}</div>`:''}
    ${!n.isChild&&(n.dep||n.emp)?`<div>🏦 ${finResumo(n)}</div>`:''}
+   ${!n.isChild?`<div>${classeTxt(n)}${n._pobreDias>=3?` · há ${n._pobreDias} anos assim`:''}${n._semF?` · 😞 ${n._semF}× sem poder pagar`:''}</div>`:''}
    ${!n.isChild&&has('troca')?`<div>🧾 Bens ~${Math.round(patrimonio(n))}${deveTotal(n)>0?` · 📕 deve ${Math.round(deveTotal(n))}`:''}${medoPerder(n)>.4?' · 😰 tem muito a perder':''}</div>`:''}
-   ${(()=>{const d=deathRisk(n);const top=Object.entries(d.parts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>({acaso:'acaso',idade:'idade',infancia:'infância',fome:'fome',ferimento:'ferimento',caca:'caça',mar:'mar',exploracao:'exploração',fabrica:'fábrica',frio:'frio'}[k])).join(', ');const mt=n.menteTop?`<div>🧠 A mente de ${n.name} acha que agora o melhor é: <b>${n.menteTop.map(k=>k==='socializar'?'conversar':verb(k)).join(' · ')}</b></div>`:'';return mt+`<div>🕯️ Chance de morrer hoje: <b>${(d.total*100).toFixed(d.total<0.01?2:1)}%</b> <span class="hint">(${top})</span></div>`;})()}
+   ${(()=>{const d=deathRisk(n);const top=Object.entries(d.parts).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>({acaso:'acaso',idade:'idade',infancia:'infância',fome:'fome',ferimento:'ferimento',caca:'caça',mar:'mar',exploracao:'exploração',fabrica:'fábrica',frio:'frio',relento:'sem teto',sozinha:'longe dos pais',miseria:'pobreza'}[k]||k)).join(', ');const mt=n.menteTop?`<div>🧠 A mente de ${n.name} acha que agora o melhor é: <b>${n.menteTop.map(k=>k==='socializar'?'conversar':verb(k)).join(' · ')}</b></div>`:'';return mt+`<div>🕯️ Chance de morrer hoje: <b>${(d.total*100).toFixed(d.total<0.01?2:1)}%</b> <span class="hint">(${top})</span></div>`;})()}
    ${n.cmd?`<div>✨ <b>Fazendo agora:</b> ${FAB[n.cmd.acao].label} · chance ${Math.round(n.cmd.chance*100)}%${n.cmdQueue&&n.cmdQueue.length?` · ${n.cmdQueue.length} na fila`:''}</div>`:''}
    ${n.meta?`<div>🎯 <b>Meta:</b> ${n.meta.text} <span class="hint">(${['declarar','amizade','desculpas','liderar','filho','descobrir','funcao'].includes(n.meta.acao)?'até acontecer':Math.min(100,Math.round(n.meta.prog))+'%'} · desde o dia ${n.meta.since})</span></div>`:''}
    ${n.isChild?'':`<div>💭 <b>Por quê:</b> ${whyNow(n)}</div>`}
@@ -5637,7 +5711,7 @@ function newProject(oid,r,size,byPlayer,why,mat,acab){const o=OBRA[oid];if(!o||!
   if(o.cat==='objeto'){mat=mat||bestMat(o);acab=acab||['rustico','comum','fino'][size]||'comum';}
   let cost=o.cat==='objeto'?o.custo*ACAB(acab).c:o.custo*[0.6,1,2][size];let risk=0;const need=Math.max(o.era,o.cat==='objeto'?Math.max(ARQ.mat[mat].era,ACAB(acab).era):0),gap=need-world.era;if(gap>0){cost*=1+gap*2;risk=Math.min(0.6,0.15*gap);}
   const p={id:(world.projSeq=(world.projSeq||0)+1),obra:oid,mat:mat||null,acab:acab||null,need,region:r.id,size,cost:Math.max(1,Math.round(cost)),prog:0,start:day,byPlayer:!!byPlayer,risk,why:why||'',slow:1};
-  world.projects.push(p);r.proj=p.id;return p;}
+  world.projects.push(p);r.proj=p.id;try{obraFinancia(p,r);}catch(e){}return p;}
 function obraNome(p){const o=OBRA[p.obra];if(o.cat==='objeto'){const a=ACAB(p.acab);return `${o.nome} de ${ARQ.mat[p.mat].nome}${a.nome?` (${a.nome})`:''}`;}return (p.size===2?'grande ':'')+o.nome;}
 // um ano de obras no mundo inteiro
 function architectYear(){if(!MAP)return;world.projects=world.projects||[];curAI='arquiteto';
@@ -5647,7 +5721,7 @@ function architectYear(){if(!MAP)return;world.projects=world.projects||[];curAI=
     const ad=regionAdults(r.id);if(!ad){continue;}
     const f=regionFac(r);let workers=Math.min(ad*0.25,o.cat==='objeto'?3:999);
     if(o.custo>=300&&f)workers+=Math.min(400,dormAdultsOf(f)*0.003);if(p.byPlayer)workers*=1.3;
-    let step=workers*(0.8+Math.random()*0.4)*p.slow;p.slow=1;
+    let step=workers*(0.8+Math.random()*0.4)*p.slow*(p.fin!=null?.4+.6*p.fin:1);p.slow=1;
     if(Math.random()<0.15){const E=ARQ.ev[(Math.random()*ARQ.ev.length)|0];const fx=E.fx;
       if(fx.slow)step*=fx.slow;if(fx.boost)step*=fx.boost;if(fx.prog)p.prog=Math.max(0,p.prog+fx.prog*p.cost);if(fx.kp)world.kp+=fx.kp;
       if(fx.kill&&canKill()){const h=members(r.id).filter(n=>!n.isChild);if(h.length)die(R(h),'num acidente na obra de '+obraNome(p),r.name);else if(DORM.ad&&DORM.ad[r.id])DORM.kill(r.id,1);}
@@ -6344,8 +6418,8 @@ let livroTab='tempo',livroEra=-1;
 function livroAbre(t){if(t)livroTab=t;let el=document.getElementById('livro');if(!el){el=document.createElement('div');el.id='livro';document.body.appendChild(el);}el.style.display='flex';livroRender();}
 function livroFecha(){const el=document.getElementById('livro');if(el)el.style.display='none';}
 function livroRender(){const el=document.getElementById('livro');if(!el||el.style.display==='none')return;
-  const tabs=[['tempo','📜 Linha do tempo'],['casas','🏰 Casas'],['rotas','🚚 Rotas e tronos'],['eras','🗿 Eras'],['povos','🌍 Povos e culturas'],['reliq','🏺 Relíquias'],['leis','⚖️ Leis'],['terra','🏘️ Terras e imóveis'],['inv','💡 Invenções'],['mal','😈 Crimes'],['saber','📚 Saberes'],['busca','🔎 Buscar'],['teste','🧪 Autoteste e pular anos']];
-  let body='';try{body=livroTab==='rotas'?livroRotas():livroTab==='casas'?livroCasas():livroTab==='eras'?livroEras():livroTab==='povos'?livroPovos():livroTab==='reliq'?livroReliquias():livroTab==='inv'?livroInvencoes():livroTab==='leis'?livroLeis():livroTab==='terra'?livroTerras():livroTab==='mal'?livroCrimes():livroTab==='saber'?livroSaberes():livroTab==='busca'?livroBuscaTab():livroTab==='teste'?livroTeste():livroTempo();}catch(e){console.error(e);body='<div class="hint">Não foi possível montar esta aba.</div>';}
+  const tabs=[['tempo','📜 Linha do tempo'],['casas','🏰 Casas'],['rotas','🚚 Rotas e tronos'],['eras','🗿 Eras'],['povos','🌍 Povos e culturas'],['reliq','🏺 Relíquias'],['leis','⚖️ Leis'],['terra','🏘️ Terras e imóveis'],['riq','💰 Riqueza e custos'],['inv','💡 Invenções'],['mal','😈 Crimes'],['saber','📚 Saberes'],['busca','🔎 Buscar'],['teste','🧪 Autoteste e pular anos']];
+  let body='';try{body=livroTab==='rotas'?livroRotas():livroTab==='casas'?livroCasas():livroTab==='eras'?livroEras():livroTab==='povos'?livroPovos():livroTab==='reliq'?livroReliquias():livroTab==='inv'?livroInvencoes():livroTab==='leis'?livroLeis():livroTab==='terra'?livroTerras():livroTab==='riq'?livroRiqueza():livroTab==='mal'?livroCrimes():livroTab==='saber'?livroSaberes():livroTab==='busca'?livroBuscaTab():livroTab==='teste'?livroTeste():livroTempo();}catch(e){console.error(e);body='<div class="hint">Não foi possível montar esta aba.</div>';}
   el.innerHTML=`<div class="livroBox"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:20px">📖 Livro do Mundo <span class="hint">· ano ${day}</span></b><button onclick="livroFecha()">✕ Fechar</button></div><div class="tabs">${tabs.map(([k,l])=>`<button class="${livroTab===k?'on':''}" onclick="livroAbre('${k}')">${l}</button>`).join('')}</div><div class="livroCorpo">${body}</div></div>`;}
 function livroTempo(){casasInit();const L=world.timeline;const opt=[`<option value="-1">Todas as eras</option>`].concat(ERAS.map((E,i)=>i<=world.era?`<option value="${i}" ${livroEra===i?'selected':''}>${E.e} ${E.name}</option>`:'')).join('');
   const f=(livroEra<0?L:L.filter(x=>x.e===livroEra)).slice(-400).reverse();
@@ -6373,6 +6447,17 @@ function livroTerras(){const L=imovAll();if(!L.length)return (livroTerrasDistant
   return `<div class="hint">${L.length} imóveis registrados · ${Object.keys(tot).map(k=>IMOV[k].e+' '+tot[k]).join(' · ')} · ${hip} com hipoteca · ${ban} nas mãos do banco</div>
   <h4>Preço da terra por região <span class="hint">(1,00 = preço base)</span></h4>${reg.map(r=>`<div class="tl">📍 ${r.name} <b>${(r.pt||1).toFixed(2)}</b> ${r.pt>2?'🔥 bolha':r.pt<.7?'🧊 em baixa':''}</div>`).join('')||'<div class="hint">Mercado ainda não existe.</div>'}
   <h4>Maiores proprietários</h4>${ric.map(n=>`<div class="tl">${N(n)} <span class="hint">· ${imovResumo(n)}</span></div>`).join('')||'<div class="hint">nenhum</div>'}${livroTerrasDistante()}`;}
+function livroRiqueza(){riqRecalc();const tot=RIQ.cnt.reduce((a,b)=>a+b,0)||1,mo=has('moeda');
+  const g=RIQ.gini,gt=g<.25?'todos quase iguais':g<.4?'desigualdade moderada':g<.6?'desigualdade forte':'quase tudo na mão de poucos';
+  const ricos=NPCS.filter(n=>!n.isChild&&!n._dead).sort((a,b)=>patrimonio(b)-patrimonio(a)).slice(0,10);
+  const pobres=NPCS.filter(n=>!n.isChild&&!n._dead&&(n._pobreDias||0)>=3).sort((a,b)=>b._pobreDias-a._pobreDias).slice(0,10);
+  return `<div class="hint">${mo?'Há dinheiro: tudo se paga em moedas.':'Ainda não há dinheiro: tudo se paga em comida (e trabalho).'} Gasto total do povo: ${Math.round(world.gasto||0)} ${mo?moedaSym():'🍖'}.</div>
+  <h4>Classes sociais <span class="hint">(patrimônio frente ao típico: ${Math.round(RIQ.ref)})</span></h4>
+  ${CLASSES.map((c,i)=>`<div class="tl">${c.e} ${c.n}: <b>${RIQ.cnt[i]}</b> <span class="hint">(${Math.round(RIQ.cnt[i]/tot*100)}%)</span></div>`).join('')}
+  <div class="tl">⚖️ Desigualdade (Gini): <b>${g.toFixed(2)}</b> <span class="hint">· ${gt}</span></div>
+  <h4>Quanto custa</h4>${tabelaCustos().map(([a,b])=>`<div class="tl">${a}: <b>${b}</b></div>`).join('')}
+  <h4>Os mais ricos</h4>${ricos.map(n=>`<div class="tl">${N(n)} <span class="hint">· ${classeTxt(n)} · bens ~${Math.round(patrimonio(n))}</span></div>`).join('')||'<div class="hint">ninguém</div>'}
+  <h4>Quem vive na pobreza há anos</h4>${pobres.map(n=>`<div class="tl">${N(n)} <span class="hint">· ${n._pobreDias} anos · ${classeTxt(n)}</span></div>`).join('')||'<div class="hint">ninguém por enquanto</div>'}`;}
 function livroReliquias(){const L=world.relics||[];if(!L.length)return '<div class="hint">Nenhuma relíquia surgiu ainda neste mundo.</div>';
   return L.slice().reverse().map(r=>{const vivo=r.dono!=null&&byId(r.dono);const dono=r.donoNome==='enterrada'?'⚰️ enterrada, perdida':vivo?'👤 '+vivo.name:'👤 '+(r.donoNome||'desconhecido');
   return `<div class="box"><b>🏺 ${String(r.nome).replace(/</g,'&lt;')}</b> <span class="hint">· ano ${r.dia}</span><br>${dono}</div>`;}).join('');}
