@@ -3600,7 +3600,7 @@ function startAt(r){LEARN.novoJogo();try{if(!localStorage.getItem('iv_tom')){con
 }
 function setView(v){
   if(!started)return;if(v==='regiao')v='cidade';view=v; // a visão "Região" 2D foi removida: só existem Mapa e Cidade
-  if(v==='cidade'){ISO.ok=false;isoIn=null;ISO.fade=0;}
+  if(v==='cidade'){ISO.ok=false;isoIn=null;ISO.fade=0;PX.ok=false;} // câmera vai direto ao alvo (sem deslizar do ponto antigo)
   if(v==='regiao'||v==='cidade'){NPCS.forEach(n=>{if(here(n)&&n.x<-1000){const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});}
   document.getElementById('viewMapa').classList.toggle('on',v==='mapa');document.getElementById('viewCidade').classList.toggle('on',v==='cidade');
   if(v==='mapa'){mapSel=activeRegion();if(mode==='morador')showIsland();}
@@ -7589,7 +7589,7 @@ function drawPix(t,ar,res){
   items.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
   pxAves(g,t,hr,s.seed);
   pxBruma(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
-  pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
+  // nuvens de tela desligadas (andavam junto com a câmera): pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
   // lascas de madeira de árvore recém-cortada
   const nowp=performance.now();PX.fx=PX.fx.filter(f=>nowp-f.t0<700);PX.fx.forEach(f=>{const [x,y]=pxP(f.i,f.j),q=(nowp-f.t0)/700;for(let k=0;k<4;k++)pxR(x+(k-1.5)*3*(1+q),y-5-Math.sin(q*3.1)*7+k*q*3,2,1,k%2?'#8a5e34':'#c9a06a');});
   // palco
