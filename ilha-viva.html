@@ -6586,6 +6586,15 @@ function pxLuzDia(hr){const L=(a,b,f)=>a+(b-a)*f,mix=(A,B,f)=>A.map((v,i)=>L(v,B
   let c=K[0][1];for(let i=1;i<K.length;i++)if(hr<=K[i][0]){const a=K[i-1],b=K[i];c=mix(a[1],b[1],(hr-a[0])/(b[0]-a[0]));break;}
   if(c[3]<.01)return;ctx.fillStyle=`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${c[3].toFixed(3)})`;ctx.fillRect(0,0,W,H);
   if(c[3]>.15){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${c[0]*.5|0},${c[1]*.5|0},${c[2]*.8|0},${(c[3]*.5).toFixed(3)})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}
+// gaivotas: bandos em V que cruzam a ilha batendo asa, com a sombrinha no chão (só de dia)
+function pxAves(g,t,hr,seed){if(hr<6||hr>=18.5)return;const W2=PX.LW+140;
+  for(let b=0;b<2;b++){const sp=.011+b*.004,bx=(((t*sp+b*170+pxH(b,1,seed)*60)%W2)+W2)%W2-70,by=PX.LH*(.18+b*.42)+Math.sin(t/2600+b*3)*6-bx*.12;
+    for(let k=0;k<(b?3:5);k++){const o=k+1>>1,sd=k&1?1:-1,x=Math.round(bx-o*6),y=Math.round(by+(k?sd*o*4:0)),up=((t/190+k*1.7)|0)%3;
+      g.fillStyle='rgba(10,50,90,.22)';g.fillRect(x-1,y+11,3,1);
+      g.fillStyle='#ffffff';g.fillRect(x-1,y,3,1);g.fillStyle='#d8dde6';g.fillRect(x,y+1,1,1);
+      if(up===0){g.fillStyle='#ffffff';g.fillRect(x-3,y-1,2,1);g.fillRect(x+2,y-1,2,1);g.fillStyle='#8c95a6';g.fillRect(x-4,y-2,1,1);g.fillRect(x+4,y-2,1,1);}
+      else if(up===1){g.fillStyle='#ffffff';g.fillRect(x-3,y,2,1);g.fillRect(x+2,y,2,1);g.fillStyle='#8c95a6';g.fillRect(x-4,y,1,1);g.fillRect(x+4,y,1,1);}
+      else{g.fillStyle='#ffffff';g.fillRect(x-3,y+1,2,1);g.fillRect(x+2,y+1,2,1);g.fillStyle='#8c95a6';g.fillRect(x-4,y+2,1,1);g.fillRect(x+4,y+2,1,1);}}}}
 function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
   const g=PX.g,pal=BIO_PAL[s.bio]||BIO_PAL.campo;
@@ -6646,6 +6655,7 @@ function drawPix(t,ar,res){
     // lenhador: quem está trabalhando com madeira derruba uma árvore por perto
     if(n.task==='trabalho'&&n.action==='construir'&&atTarget(n)&&Math.random()<.01)pxCutAt(s,Math.round(i)+((Math.random()*5-2)|0),Math.round(j)+((Math.random()*5-2)|0),false);});
   items.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
+  pxAves(g,t,hr,s.seed);
   pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
   // lascas de madeira de árvore recém-cortada
   const nowp=performance.now();PX.fx=PX.fx.filter(f=>nowp-f.t0<700);PX.fx.forEach(f=>{const [x,y]=pxP(f.i,f.j),q=(nowp-f.t0)/700;for(let k=0;k<4;k++)pxR(x+(k-1.5)*3*(1+q),y-5-Math.sin(q*3.1)*7+k*q*3,2,1,k%2?'#8a5e34':'#c9a06a');});
