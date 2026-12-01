@@ -6309,6 +6309,7 @@ function pxHouseSpr(bx,by,lv,prog,night,seedN,t,fumo){
     pxR(bx-5,by+2-hh,5,hh,wallL);pxR(bx,by+2-hh,5,hh,wallR);
     if(prog>=.8){const rh=lv===1?5:lv===2?6:lv===3?6:3;
       if(lv===4){pxR(bx-6,by-ph+1,12,2,rc[1]);}else pxTri(bx,by+2-ph-rh,12,rh,rc[0],rc[1]);
+      {const inv=season().name==='Inverno',chuva=typeof chovendo==='function'&&chovendo();if(inv){if(lv===4)pxR(bx-6,by-ph,12,1,'#ffffff');else{const tp=by+2-ph-rh;pxR(bx-1,tp,2,1,'#ffffff');pxR(bx-2,tp+1,4,1,'#f2f6fa');pxR(bx-3,tp+2,6,1,'#e4edf4');pxR(bx-5,by+1-ph,1,1,'#f2f6fa');pxR(bx+4,by+1-ph,1,1,'#f2f6fa');}}else if(chuva&&lv<4){const tp=by+2-ph-rh;pxR(bx-1,tp+1,1,1,'#bcd4ea');pxR(bx+1,tp+2,1,1,'#bcd4ea');pxR(bx-3,tp+3,1,1,'#bcd4ea');}}
       const win=night?'#ffd96a':'#bfe3f5';
       if(lv>=1){pxR(bx-4,by+2-3,2,3,'#3b2f2a');pxR(bx+2,by-2-(lv>=3?0:0),2,2,win);}
       if(lv>=3){for(let f=0;f<(lv===4?4:1);f++){pxR(bx-4,by-6-f*4,2,2,win);pxR(bx+2,by-6-f*4,2,2,win);if(lv===4)pxR(bx-4,by-2-f*4,2,2,win);}}
