@@ -294,7 +294,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
 // =====================================================================
 // [S01] UTILIDADES
 // =====================================================================
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');const W=1000,H=680;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');const W=1000,H=680;const WS=8; // o mundo (lugares, caminhos, cidade) é WS vezes maior por lado que a tela: 64× a área antiga
 const R=a=>a[Math.floor(Math.random()*a.length)];
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
@@ -325,13 +325,14 @@ const PLACES={
   pedras:{x:700,y:440,c:'#efe2ff',base:['Pedras altas','🗿'],up:[['escrita','Casa dos escribas','📜'],['livros','Escola','🏫'],['ciencia','Universidade','🎓'],['computador','Centro de pesquisa','🔬']]},
   mata:{x:500,y:590,c:'#e2f5d9',base:['Mata fechada','🌴'],up:[['troca','Ponto de troca','🤝'],['moeda','Mercado','🏪'],['vapor','Lojas','🛍️'],['internet','Shopping','🏬']]},
 };
+for(const k in PLACES){PLACES[k].x*=WS;PLACES[k].y*=WS;}
 function look(id){const p=PLACES[id];const ar=typeof activeRegion==='function'?activeRegion():null;
   if(ar){if(id==='praia'&&!ar.res.mar)return{label:'Sem mar por perto',e:'🏜️'};if(id==='colina'&&!ar.res.pedra&&!has('metalurgia'))return{label:'Planície',e:'🌾'};if(id==='floresta'&&!ar.res.floresta)return{label:'Mato ralo',e:'🌿'};if(id==='campo'&&!ar.res.fertil&&!has('vapor'))return{label:'Terra seca',e:'🏜️'};}let L=p.base;for(const [d,l,e] of (p.up||[]))if(has(d))L=[l,e];const s=ar&&ar.lug&&ar.lug[id];if(s&&LUG_EST[s.est])return {label:`${L[0]} (${LUG_EST[s.est].suf})`,e:LUG_EST[s.est].e,est:s.est,bl:L[0],be:L[1]};return {label:L[0],e:L[1],bl:L[0],be:L[1]};}
 
 // ---- lugares vivos: cada região pode ter lugares danificados, melhorados ou novos ----
 // Deuz (acasos), Chronos (marcos da história) e os próprios habitantes (obras, exploração, descuido, cuidado) mexem neles.
 const LUG_EST={queimado:{suf:'queimado',e:'🔥',mul:.4,anos:[2,4]},alagado:{suf:'alagado',e:'🌊',mul:.5,anos:[1,3]},devastado:{suf:'devastado',e:'☄️',mul:.2,anos:[4,8]},seco:{suf:'seco',e:'🏜️',mul:.5,anos:[2,5]},florescido:{suf:'florescendo',e:'🌸',mul:1.5,anos:[3,6]},melhorado:{suf:'cuidado',e:'✨',mul:1.3,anos:null}};
-const LUG_SLOTS=[[310,110],[690,110],[500,205],[110,330],[890,330],[500,470],[320,590],[690,590]];
+const LUG_SLOTS=[[310,110],[690,110],[500,205],[110,330],[890,330],[500,470],[320,590],[690,590]].map(q=>[q[0]*WS,q[1]*WS]);
 const LUG_COR=['#ffe9c7','#e3d9ff','#d9f7ee','#ffe0e0','#fff3b8'];
 function lugEst(id,r){r=r||(typeof activeRegion==='function'?activeRegion():null);const s=r&&r.lug&&r.lug[id];return s&&LUG_EST[s.est]?s.est:null;}
 function lugMul(id){const e=lugEst(id);return e?LUG_EST[e].mul:1;}
@@ -2326,7 +2327,7 @@ function move(n,dt){const P=PLACES[n.target];if(!P)return;
   // briga: quem briga anda até o oponente e os dois ficam trocando golpes no lugar
   if(n.duelWith){const dw=duelOf(n),nw=performance.now();if(!dw||nw>n.duelEnd||n.duelEnd-nw>20000)n.duelWith=null;else{n.walking=false;return;}}
   if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}
-  const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy),sp=(has('roda')?1.6:1.4)*dt*(n.isChild?1.1:1)*(n.ageDays>=ELDER_AGE?0.75:1);
+  const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy),sp=(has('roda')?1.6:1.4)*WS*.4*dt*(n.isChild?1.1:1)*(n.ageDays>=ELDER_AGE?0.75:1);
   if(d>2){n.x+=dx/d*Math.min(sp,d);n.y+=dy/d*Math.min(sp,d);n.walking=true;}else n.walking=false;}
 let PT=0,speed=1,paused=false,last=performance.now(),tick=0,thinkT=0,wasNight=true;
 let SWEEP=false,TICK=0,BOOKWAIT=false;
@@ -6268,7 +6269,7 @@ function drawIsoRoom(t){const id=isoIn,p=PLACES[id];if(!p){isoIn=null;return;}co
 // =====================================================================
 const PX={S:3,TW:12,TH:6,LW:Math.ceil(W/3),LH:Math.ceil(H/3),cx:0,cy:0,ok:false,gk:'',gc:null,st:new Map(),fx:[]};
 PX.cv=document.createElement('canvas');PX.cv.width=PX.LW;PX.cv.height=PX.LH;PX.g=PX.cv.getContext('2d');
-const PXN=50,PXM=34,PXU=20,PXGX=222,PXGY=14; // 50×34 tiles de 20 unidades do mundo; origem do cache de chão
+const PXN=50*WS,PXM=34*WS,PXU=20,PXGX=PXM*6+30,PXGY=14; // 400×272 tiles de 20 unidades do mundo; origem do cache de chão
 function pxH(i,j,s){let h=(Math.imul(i+101,374761393)^Math.imul(j+57,668265263)^Math.imul(s|0,2246822519))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return((h^(h>>>16))>>>0)/4294967296;}
 function pxNoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),fx=x-xi,fy=y-yi,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);const a=pxH(xi,yi,s),b=pxH(xi+1,yi,s),c=pxH(xi,yi+1,s),d=pxH(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
 const pxT=()=>day+minutes/1440;
@@ -6279,17 +6280,17 @@ function pxState(r){let s=PX.st.get(r.id);if(s)return s;
   s={id:r.id,seed,bio,ty:new Uint8Array(PXN*PXM),occ:new Uint8Array(PXN*PXM),trees:[],houses:[],ruins:[],fields:[],T:pxT(),lastBuild:-9,lastCut:pxT(),grass:0,ring:null,ringN:-1};
   const cen=PLACES.centro;
   for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){
-    const x=i*PXU+10,y=j*PXU+10,dx=(x-500)/545,dy=(y-340)/385,d=Math.pow(Math.abs(dx),3)+Math.pow(Math.abs(dy),3),n=pxNoise(i/5,j/5,seed)-.5,edge=.86+n*.36;
+    const x=i*PXU+10,y=j*PXU+10,dx=(x-500*WS)/(545*WS),dy=(y-340*WS)/(385*WS),d=Math.pow(Math.abs(dx),3)+Math.pow(Math.abs(dy),3),n=pxNoise(i/12,j/12,seed)-.5,edge=.86+n*.36;
     let t=0;if(d<edge){t=(d>edge-.07&&res.mar!==false)?1:2;
       const hill=Math.hypot(x-PLACES.colina.x,y-PLACES.colina.y)<95&&pxH(i,j,seed+3)>.3,ped=Math.hypot(x-PLACES.pedras.x,y-PLACES.pedras.y)<55&&pxH(i,j,seed+4)>.4;
       if(t===2&&(hill||ped||(bio==='montanha'&&pxNoise(i/3,j/3,seed+9)>.62)))t=3;
-      if(t!==0&&Math.abs(x-300)<125&&Math.abs(y-440-Math.sin(x/55)*14)<14)t=4;}
+      if(t!==0&&Math.abs(x-PLACES.rio.x)<125&&Math.abs(y-PLACES.rio.y-Math.sin(x/55)*14)<14)t=4;}
     s.ty[pxIdx(i,j)]=t;}
   for(const id in PLACES){const p=PLACES[id],pi=Math.round(p.x/PXU-.5),pj=Math.round(p.y/PXU-.5);for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++)if(pxIn(pi+di,pj+dj)&&(di*di+dj*dj<=5)){const k=pxIdx(pi+di,pj+dj);if(s.ty[k]!==2)s.ty[k]=2;}}
   for(let k=0;k<s.ty.length;k++)if(s.ty[k]===2)s.grass++;
   // lagos (tile 6, só visual; não entram na conta de terra): 1 a 2 lagoas longe dos lugares; oásis pequeno no deserto
-  {const nl=bio==='deserto'?1:1+(pxH(7,7,seed+81)<.5?1:0);let made=0;
-    for(let tr=0;tr<60&&made<nl;tr++){const ci=4+((pxH(tr,1,seed+82)*(PXN-8))|0),cj=4+((pxH(tr,2,seed+83)*(PXM-8))|0),rad=(bio==='deserto'?1.5:2.2)+pxH(tr,3,seed+84)*1.4;
+  {const nl=(bio==='deserto'?1:1+(pxH(7,7,seed+81)<.5?1:0))*6;let made=0;
+    for(let tr=0;tr<400&&made<nl;tr++){const ci=4+((pxH(tr,1,seed+82)*(PXN-8))|0),cj=4+((pxH(tr,2,seed+83)*(PXM-8))|0),rad=(bio==='deserto'?1.5:2.2)+pxH(tr,3,seed+84)*1.4;
       if(s.ty[pxIdx(ci,cj)]!==2)continue;let far=true;for(const id in PLACES){const p=PLACES[id];if(Math.hypot(p.x/PXU-.5-ci,p.y/PXU-.5-cj)<rad+3.2){far=false;break;}}if(!far)continue;
       let n6=0;const tiles=[];for(let j=Math.floor(cj-rad-1);j<=cj+rad+1;j++)for(let i=Math.floor(ci-rad*1.3-1);i<=ci+rad*1.3+1;i++){if(!pxIn(i,j)||s.ty[pxIdx(i,j)]!==2)continue;if(Math.hypot((i-ci)/1.3,j-cj)<rad*(.75+pxNoise(i/2,j/2,seed+85)*.5)){tiles.push(pxIdx(i,j));}}
       if(tiles.length<5)continue;tiles.forEach(k=>{s.ty[k]=6;});made++;}}
@@ -6325,7 +6326,7 @@ function pxCutAt(s,i,j,forever){const t=s.trees.find(t=>t.i===i&&t.j===j&&t.st==
 // escolhe um terreno livre perto do centro (ou dos grupos): pouca árvore, longe de casa vizinha
 function pxSite(s,r){const ci=s.ci,cj=s.cj;let best=null,bs=1e9;
   const pl=Object.values(PLACES).filter(p=>!p.home).map(p=>[p.x/PXU-.5,p.y/PXU-.5]);
-  for(let pass=0;pass<2&&!best;pass++)for(let j=1;j<PXM-1;j++)for(let i=1;i<PXN-1;i++){const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]>=2)continue;
+  for(let pass=0;pass<2&&!best;pass++)for(let j=Math.max(1,cj-30);j<Math.min(PXM-1,cj+31);j++)for(let i=Math.max(1,ci-45);i<Math.min(PXN-1,ci+46);i++){const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]>=2)continue;
     if(pass===0&&!(s.rd[k-1]||s.rd[k+1]||s.rd[k-PXN]||s.rd[k+PXN]))continue;
     if(pl.some(q=>Math.abs(q[0]-i)<1.5&&Math.abs(q[1]-j)<1.5))continue;
     const tr=s.occ[k]===1?1:0,d=Math.hypot((i-ci)/1.5,j-cj),sc=d+tr*.8+pxH(i,j,s.seed+13)*1.6;if(sc<bs){bs=sc;best={i,j};}}
@@ -7116,7 +7117,7 @@ function drawPix(t,ar,res){
    for(let k=0;k<26;k++){const x=((k*97.7)|0)%PX.LW,y=((k*61.3)|0)%PX.LH,w=Math.sin(t/420+k*2.1);if(w>.82){g.fillRect(x,y,2,1);if(w>.94){g.fillRect(x+.5|0,y-1,1,3);}}}}
   pxLuaMar(g,t,hr);
   pxPeixes(g,t,s.seed);
-  pxGround(r,s,se);g.drawImage(PX.gc,Math.round(PX.LW/2-PX.cx-PXGX),Math.round(PX.LH/2-PX.cy-PXGY));
+  pxGround(r,s,se);{const ox=Math.round(PX.LW/2-PX.cx-PXGX),oy=Math.round(PX.LH/2-PX.cy-PXGY),sx=Math.max(0,-ox),sy=Math.max(0,-oy),sw=Math.min(PX.gc.width-sx,PX.LW-ox-sx),sh=Math.min(PX.gc.height-sy,PX.LH-oy-sy);if(sw>0&&sh>0)g.drawImage(PX.gc,sx,sy,sw,sh,ox+sx,oy+sy,sw,sh);} // só o pedaço visível do chão gigante
   // espuma: onda que vai e volta na beira da água rasa
   {const ox=Math.round(PX.LW/2-PX.cx-PXGX),oy=Math.round(PX.LH/2-PX.cy-PXGY);for(const q of PX.shore){const x=q[0]+ox,y=q[1]+oy;if(x<-8||x>PX.LW+8||y<-6||y>PX.LH+6)continue;
     const w=Math.sin(t/650+q[2]*40),a=.3+.45*(w*.5+.5),d=Math.round(w*1.2);g.fillStyle='rgba(255,255,255,'+a.toFixed(2)+')';
@@ -7204,7 +7205,7 @@ function pxScreenToTile(x,y){const lx=x/PX.S,ly=y/PX.S,u=(lx+PX.cx-PX.LW/2)/6,v=
 function isoBldAt(x,y){const [ti,tj]=pxScreenToTile(x,y+22);const X=(ti+.5)*PXU,Y=(tj+.5)*PXU;for(const b of ISO.bld)if(Math.abs(X-b.x)<b.hw+8&&Math.abs(Y-b.y)<b.hd+8)return b.id;return null;}
 
 function drawIso(t){const ar=typeof activeRegion==='function'?activeRegion():null,res=(ar&&ar.res)||{};
-  const tg=selected&&here(selected)&&selected.x>-1000?selected:null,tx=tg?tg.x:500,ty=tg?tg.y:345,gx=(tx-ty)*.8,gy=(tx+ty)*.4;
+  const tg=selected&&here(selected)&&selected.x>-1000?selected:null,tx=tg?tg.x:PLACES.centro.x,ty=tg?tg.y:PLACES.centro.y,gx=(tx-ty)*.8,gy=(tx+ty)*.4;
   if(!ISO.ok){ISO.cx=gx;ISO.cy=gy;ISO.ok=true;}else{ISO.cx+=(gx-ISO.cx)*.08;ISO.cy+=(gy-ISO.cy)*.08;}
   ISO.fade+=((isoIn?1:0)-ISO.fade)*.2;if(Math.abs(ISO.fade-(isoIn?1:0))<.02)ISO.fade=isoIn?1:0;
   if(ISO.fade<1)drawPix(t,ar,res);
