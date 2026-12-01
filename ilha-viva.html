@@ -287,6 +287,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
 //   [S50] APRENDIZADO CONTÍNUO — todas as IAs aprendem a cada jogo e guardam o q
 //   [S54] ILHA PIXEL ART DINÂMICA (casas em obra, árvores viram toco e brotam, cerca e roças crescem com o povo)
 //   [S55] SPRITES DAS CONSTRUÇÕES (as 44 obras do Arquiteto em pixel art, desenhadas no mapa da região)
+//   [S56] CIDADE ESTILO SIMCITY (ruas em grade, lotes por zona, carros; clima, época, classe e andares)
 //   [S53] CIDADE ISOMÉTRICA 2.5D (câmera fixa, segue um habitante, entra nos prédios)
 //   [S52] SENTIMENTOS entre pessoas (amizade, inveja, ciúme, desprezo...) e opinião sobre governo/economia
 //   [S51] CASAS (nomes de família), DINASTIAS, LINHA DO TEMPO, RESUMO DAS ERAS E
@@ -6219,6 +6220,10 @@ function pxState(r){let s=PX.st.get(r.id);if(s)return s;
   const ci=Math.round(cen.x/PXU-.5),cj=Math.round(cen.y/PXU-.5);s.path=[];
   for(const id in PLACES){if(id==='centro')continue;const p=PLACES[id],pi=Math.round(p.x/PXU-.5),pj=Math.round(p.y/PXU-.5);const n=Math.max(Math.abs(pi-ci),Math.abs(pj-cj));
     for(let q=0;q<=n;q++){const i=Math.round(ci+(pi-ci)*q/n),j=Math.round(cj+(pj-cj)*q/n);if(pxIn(i,j)&&s.ty[pxIdx(i,j)]===2)s.path.push([i,j]);}}
+  // [S56] malha de ruas: avenidas a cada 5 tiles a partir do centro; 'rd' guarda o anel (1..4) em que a rua aparece
+  s.ci=ci;s.cj=cj;s.rd=new Uint8Array(PXN*PXM);s.rb=0;s.runs=null;
+  for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){const k=pxIdx(i,j);if(s.ty[k]!==2&&s.ty[k]!==4)continue;const di=i-ci,dj=j-cj;
+    if(((di%5)+5)%5!==0&&((dj%5)+5)%5!==0)continue;const ring=Math.max(1,Math.ceil(Math.max(Math.abs(di)/1.5,Math.abs(dj))/5));if(ring>4)continue;s.rd[k]=ring;s.occ[k]=4;}
   // árvores iniciais: densidade do bioma, mais densas onde o jogo diz "floresta"
   const D={floresta:.20,selva:.26,campo:.07,savana:.04,deserto:.012,tundra:.07,neve:.05,montanha:.09,colina:.1,praia:.03}[bio]??.08;
   const near=(x,y,p,rd)=>Math.hypot(x-p.x,y-p.y)<rd;
@@ -6241,16 +6246,22 @@ function pxWant(s,r){const pop=members(r.id).length,per=has('eletricidade')?10:h
 function pxClaim(s,h,fell){const i=h.i,j=h.j;if(!pxIn(i,j))return;const k=pxIdx(i,j);if(s.occ[k]===1&&fell)pxCutAt(s,i,j,true);s.occ[k]=2;} // 1 casa = 1 quadrado
 function pxCutAt(s,i,j,forever){const t=s.trees.find(t=>t.i===i&&t.j===j&&t.st===0);if(!t)return false;t.st=1;t.t0=pxT();t.forever=!!forever;PX.fx.push({i,j,t0:performance.now()});if(forever)t.dead=1;return true;}
 // escolhe um terreno livre perto do centro (ou dos grupos): pouca árvore, longe de casa vizinha
-function pxSite(s,r){const cen=PLACES.centro,ci=cen.x/PXU-.5,cj=cen.y/PXU-.5;let best=null,bs=1e9;
-  const n=s.houses.length,pl=Object.values(PLACES).filter(p=>!p.home).map(p=>[p.x/PXU-.5,p.y/PXU-.5]);
-  for(let t=0;t<140;t++){const a=pxH(n,t,s.seed+11)*6.283,rr=1.8+Math.sqrt(pxH(t,n,s.seed+12))*(3+Math.sqrt(n)*1.7),i=Math.round(ci+Math.cos(a)*rr*1.25),j=Math.round(cj+Math.sin(a)*rr);
-    if(!pxIn(i,j))continue;const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]>=2)continue;
+function pxSite(s,r){const ci=s.ci,cj=s.cj;let best=null,bs=1e9;
+  const pl=Object.values(PLACES).filter(p=>!p.home).map(p=>[p.x/PXU-.5,p.y/PXU-.5]);
+  for(let pass=0;pass<2&&!best;pass++)for(let j=1;j<PXM-1;j++)for(let i=1;i<PXN-1;i++){const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]>=2)continue;
+    if(pass===0&&!(s.rd[k-1]||s.rd[k+1]||s.rd[k-PXN]||s.rd[k+PXN]))continue;
     if(pl.some(q=>Math.abs(q[0]-i)<1.5&&Math.abs(q[1]-j)<1.5))continue;
-    const tr=s.occ[k]===1?1:0,d=Math.hypot(i-ci,j-cj),sc=d+tr*1.3+pxH(i,j,s.seed+13)*1.2;if(sc<bs){bs=sc;best={i,j};}}
-  return best?{i:best.i,j:best.j,lv:0,prog:0,at:pxT()}:null;}
+    const tr=s.occ[k]===1?1:0,d=Math.hypot((i-ci)/1.5,j-cj),sc=d+tr*.8+pxH(i,j,s.seed+13)*1.6;if(sc<bs){bs=sc;best={i,j};}}
+  return best?{i:best.i,j:best.j,lv:0,prog:0,at:pxT(),z:pxZone(s,best.i,best.j)}:null;}
+// zona do lote: centro comercial, leste industrial, o resto moradia
+function pxZone(s,i,j){const di=i-s.ci,dj=j-s.cj,d=Math.hypot(di/1.5,dj);
+  if(has('escrita')&&d<4&&pxH(i,j,s.seed+41)<.45)return 'com';
+  if(has('ferramentas')&&has('fogo')&&di>=5&&pxH(i,j,s.seed+42)<.45)return 'ind';
+  if(has('escrita')&&d<9&&pxH(i,j,s.seed+43)<.18)return 'com';
+  return 'res';}
 // um passo da vida da ilha: construir, derrubar, brotar, desmontar
 function pxSync(r,s){const T=pxT();let dt=T-s.T;s.T=T;if(dt<0||dt>3)dt=0;
-  const w=pxWant(s,r);s.w=w;
+  const w=pxWant(s,r);s.w=w;{const nb=s.houses.length,rb=nb<3?0:nb<8?1:nb<16?2:nb<28?3:4;if(rb!==s.rb){s.rb=rb;s.runs=null;}}
   // obras em andamento
   for(const h of s.houses){if(h.prog<1)h.prog=Math.min(1,h.prog+dt/.22);else if(h.lv!==w.lv&&!h.hub||h.hub&&h.lv!==Math.min(4,w.lv)){h.lv=w.lv;if(h.prog>=1&&(!h.reb||T-h.reb>.4)){h.prog=.45;h.reb=T;}}}
   const building=s.houses.filter(h=>h.prog<1).length,maxB=Math.max(1,Math.ceil(w.pop/18));
@@ -6327,7 +6338,7 @@ function pxBuilding(bx,by,lv,id,night,t){const p=ISO_ROOF[Math.abs((id.length*7+
   pxR(bx-hw+1,by-1,2,3,'#3b2f2a');pxR(bx+1,by+2-h+2,2,2,night?'#ffd96a':'#bfe3f5');
   if(id==='colina'&&lv>=2){pxR(bx+hw-1,by-h-8,2,6,'#8e939c');const q=(t/600)%1;pxR(bx+hw-1,by-h-9-Math.round(q*5),2,2,'rgba(220,220,220,'+(.8-q*.6)+')');}}
 function pxGround(r,s,se){
-  const key=[r.id,se,has('abrigo')?1:0,has('escrita')?1:0,has('leis')?1:0,isoLevel('centro'),s.path.length].join('|');if(PX.gk===key&&PX.gc)return;PX.gk=key;
+  const key=[r.id,se,has('abrigo')?1:0,has('escrita')?1:0,has('leis')?1:0,isoLevel('centro'),s.path.length,s.rb,pxTier()].join('|');if(PX.gk===key&&PX.gc)return;PX.gk=key;
   const GW=(PXN+PXM)*6+60,GH=(PXN+PXM)*3+50;if(!PX.gc){PX.gc=document.createElement('canvas');}PX.gc.width=GW;PX.gc.height=GH;const g=PX.gc.getContext('2d');
   const pal=BIO_PAL[s.bio]||BIO_PAL.campo,inv=se==='Inverno',out=se==='Outono';
   const rows=[1,3,5,5,3,1];
@@ -6348,6 +6359,10 @@ function pxGround(r,s,se){
     if(t===4){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x-2+((hv*10)|0)%4,y,3,1);}
     if(t===2&&pth.has(i+','+j)&&has('abrigo')){dia(x,y,inv?'#d9d2c2':'#c9b88c',0);if(wide)dia(x,y,inv?'#e4ddce':'#d8c9a0',0);}
     if(t===2&&pr&&Math.abs(i-ci)+Math.abs(j-cj)<=pr){dia(x,y,((i+j)&1)?'#cdbfa0':'#bfb191',0);}
+    const rk=s.rd[k];if(rk&&rk<=s.rb){const di=i-s.ci,dj=j-s.cj,onV=((di%5)+5)%5===0,onH=((dj%5)+5)%5===0,tr=pxTier(),ev=(i+j)&1;
+      if(t===4){dia(x,y,'#8a5e34',0);dia(x,y,ev?'#b88a58':'#a9794a',0);g.fillStyle='#6b4724';g.fillRect(x-5,y-1,1,2);g.fillRect(x+4,y,1,2);}
+      else{let c=tr>=3?(ev?'#5d6168':'#62666e'):tr===2?(ev?'#7a7a80':'#808086'):tr===1?(ev?'#b3a98f':'#bdb398'):(ev?'#c9b88c':'#d1c196');if(inv)c=pxMix(c,'#ffffff',tr>=3?.35:.5);dia(x,y,c,0);
+        if(tr>=2&&((onV&&!onH&&(j&1))||(onH&&!onV&&(i&1)))){g.fillStyle=tr>=3?'#e8e2b0':'#b9b9bd';g.fillRect(x-1,y-1,2,1);}}}
   }
 }
 // ---- [S55] sprites das construções (as 44 obras do Arquiteto), pixel art simples ----
@@ -6416,10 +6431,74 @@ function pxsSites(s,r){const ids=Object.keys(r.builds||{}).filter(id=>PXS[id]&&r
   const cen=PLACES.centro,ci=Math.round(cen.x/PXU-.5),cj=Math.round(cen.y/PXU-.5);
   for(const id of ids){if(out[id])continue;let hs=0;for(let c=0;c<id.length;c++)hs=(hs*31+id.charCodeAt(c)+s.seed)|0;
     const want=PXS_COST[id]?[1,4]:[2],best=[];
-    for(let i=2;i<PXN-2;i++)for(let j=2;j<PXM-2;j++){const t=s.ty[pxIdx(i,j)];if(!want.includes(t))continue;let ok=true;for(const u of used)if(Math.abs(u[0]-i)+Math.abs(u[1]-j)<u[2]){ok=false;break;}if(!ok)continue;
+    for(let i=2;i<PXN-2;i++)for(let j=2;j<PXM-2;j++){const t=s.ty[pxIdx(i,j)];if(!want.includes(t)||s.rd[pxIdx(i,j)])continue;let ok=true;for(const u of used)if(Math.abs(u[0]-i)+Math.abs(u[1]-j)<u[2]){ok=false;break;}if(!ok)continue;
       const d=Math.abs(i-ci)+Math.abs(j-cj);const sc=(PXS_COST[id]?0:Math.abs(d-9))+(((hs^(i*73856093)^(j*19349663))>>>0)%7);best.push([sc,i,j]);}
     if(!best.length)continue;best.sort((a,b)=>a[0]-b[0]);const [,i,j]=best[0];out[id]=[i,j];used.push([i,j,5]);}
   s.obk=key;s.obs=out;return out;}
+// =====================================================================
+// [S56] CIDADE ESTILO SIMCITY: ruas em grade que crescem com o povoado, lotes por zona (moradia, comércio, indústria),
+// carros e carroças nas ruas. Clima (bioma/estação), época (tecnologia), classe social (hash do lote) e capacidade
+// (andares) mudam o visual de cada lote.
+// =====================================================================
+const pxTier=()=>has('eletricidade')?3:has('vapor')?2:has('escrita')?1:0; // 0 terra, 1 pedra, 2 pedra larga, 3 asfalto
+function pxRuns(s){const runs=[];
+  for(const ax of ['j','i'])for(let m=-6;m<=6;m++){const f=(ax==='j'?s.ci:s.cj)+5*m,n=ax==='j'?PXM:PXN;let cur=null;
+    for(let q=0;q<=n;q++){const i=ax==='j'?f:q,j=ax==='j'?q:f,ok=q<n&&pxIn(i,j)&&s.rd[pxIdx(i,j)]>0&&s.rd[pxIdx(i,j)]<=s.rb;
+      if(ok){if(!cur)cur={ax,f,a:q,b:q};cur.b=q;}else if(cur){if(cur.b-cur.a>=3)runs.push(cur);cur=null;}}}
+  s.runs=runs;return runs;}
+function pxCar(x,y,k,tier){
+  if(tier>=2){const c=['#d62b26','#e8c85a','#3f6fa8','#f2ead6','#2f9a5a','#7a4aa0','#ff8a3a'][k%7];pxR(x-3,y-3,6,2,c);pxR(x-2,y-4,4,1,pxMix(c,'#ffffff',.4));pxR(x-1,y-4,2,1,'#bfe3f5');pxR(x-3,y-1,1,1,'#222222');pxR(x+2,y-1,1,1,'#222222');}
+  else{pxR(x-3,y-3,5,2,'#8a5e34');pxR(x-3,y-4,5,1,'#e0c050');pxR(x-3,y-1,1,1,'#3b2f2a');pxR(x+1,y-1,1,1,'#3b2f2a');pxR(x+3,y-4,2,2,'#6b4724');}}
+const PX_CLIMA={campo:{w:['#f0e2c0','#d4c39a'],r:['#d96a4c','#3f6fa8','#8a5a3c','#d9a03a','#7a4aa0']},
+  deserto:{w:['#e8c88f','#c9a56e'],r:['#d8b07a','#c99a62'],flat:1},
+  neve:{w:['#e8e4da','#c9c4b6'],r:['#f2f6fa','#dfe8f0','#b9c8d8'],snow:1},
+  selva:{w:['#b98a58','#946a3c'],r:['#4f8a45','#3f7a3a','#8a5a3c']},
+  floresta:{w:['#b98a58','#946a3c'],r:['#8a5a3c','#6b4724','#a24a36']},
+  savana:{w:['#d9b95f','#b89a45'],r:['#e0c050','#c2a23a','#a9794a']},
+  montanha:{w:['#b4b8c0','#8e939c'],r:['#6a6a88','#8a5a3c','#a24a36']},
+  praia:{w:['#f6f2e6','#dccfae'],r:['#3f6fa8','#4a9bd9','#d96a4c']}};
+PX_CLIMA.tundra=PX_CLIMA.neve;PX_CLIMA.colina=PX_CLIMA.campo;
+const PX_TOLDO=[['#d62b26','#f2ead6'],['#3f6fa8','#f2ead6'],['#2f9a5a','#f2ead6'],['#e8c85a','#d96a4c']];
+// um lote: h={i,j,lv,prog,z:'res'|'com'|'ind'}. Andares pelo nível (época + aperto) e distância do centro; cores pelo clima e pela classe.
+function pxLot(bx,by,h,night,q,t,fumo,s,se){
+  const z=h.z||'res';
+  if(h.prog<1||(z==='res'&&h.lv===0)){pxHouseSpr(bx,by,Math.max(h.lv,z==='res'?0:1),h.prog,night,q,t,fumo);return;}
+  const cl=PX_CLIMA[s.bio]||PX_CLIMA.campo,u=pxH(h.i,h.j,s.seed+31),cls=u<.3?0:u>.82?2:1,v=(u*997)|0,y=by+2,snow=!!cl.snow||se==='Inverno';
+  const d=Math.hypot((h.i-s.ci)/1.5,h.j-s.cj);let L=h.lv;if(d>10)L=Math.min(L,2);else if(d>6)L=Math.min(L,3);if(z==='ind')L=Math.min(L,3);if(z!=='res')L=Math.max(L,1);
+  const lit=(a,b)=>night?(((a*7+b*13+v)%3)?'#ffd96a':'#5a6a80'):'#bfe3f5';
+  const sh=w=>pxR(bx-w/2-1,y-1,w+3,3,'rgba(0,0,0,.15)'),roofC=cl.r[v%cl.r.length],rc=snow?pxMix(roofC,'#ffffff',.65):roofC;
+  if(z==='res'&&L<=2){ // casa (clima + classe)
+    const wl=pxMix(cl.w[0],cls===0?'#7a6a58':'#ffffff',cls===1?0:.22),wr=pxMix(cl.w[1],'#000000',cls===0?.2:.1),hh=4+L+(cls===2?1:0)-(cls===0?1:0);
+    sh(12);pxR(bx-5,y-hh,5,hh,wl);pxR(bx,y-hh,5,hh,wr);
+    if(cl.flat){pxR(bx-6,y-hh-1,12,2,pxMix(wl,'#000000',.1));pxR(bx-6,y-hh-2,12,1,snow?'#ffffff':wl);}
+    else{const rh=L===1?4:5;pxTri(bx,y-hh-rh,12+(cls===2?2:0),rh,rc,pxMix(rc,'#000000',.22));if(snow)pxR(bx-2,y-hh-rh,4,1,'#ffffff');}
+    pxR(bx-4,y-3,2,3,'#3b2f2a');pxR(bx+2,y-hh+1,2,2,lit(h.i,h.j));if(L>=2)pxR(bx-4,y-hh+1,2,2,lit(h.j,h.i));
+    if(cls===2){pxR(bx+5,y-2,2,2,'#4f9a42');pxR(bx-7,y-1,2,1,'#4f9a42');pxR(bx+6,y-3,1,1,'#ff8fb1');}
+    if(fumo&&L>=2&&!cl.flat){pxR(bx+3,y-hh-4,2,3,'#8a5a3c');pxsFumo(bx+3,y-hh-4,t,q);}
+    return;}
+  if(z==='res'){ // prédio de apartamentos: 3 a 5 andares
+    const fl=L===3?3:5,hh=fl*4+2,wc=['#d6dbe3','#e9d9b8','#d9a58a','#b9d0c4'][v%4];
+    sh(13);pxsCaixa(bx,y,12,hh,wc,pxMix(wc,'#000000',.2));pxR(bx-6,y-hh-1,12,2,'#6f6a62');if(v&1)pxR(bx+1,y-hh-4,3,3,'#8e939c');
+    for(let f=0;f<fl;f++){pxR(bx-4,y-hh+3+f*4,2,2,lit(f,h.i));pxR(bx+2,y-hh+3+f*4,2,2,lit(h.j,f));if(f%2)pxR(bx-5,y-hh+5+f*4,4,1,['#d62b26','#3f6fa8','#2f9a5a'][v%3]);}
+    pxR(bx-1,y-3,3,3,'#3b2f2a');return;}
+  if(z==='com'){
+    const tl=PX_TOLDO[v%4];
+    if(L<=1){ // loja baixa com toldo listrado
+      sh(12);pxsCaixa(bx,y,10,7,'#f2ead6','#d8ccb0');pxR(bx-6,y-8,12,2,rc);for(let k=-5;k<5;k+=2){pxR(bx+k,y-6,1,3,tl[0]);pxR(bx+k+1,y-6,1,3,tl[1]);}pxR(bx-4,y-3,3,3,'#3b2f2a');pxR(bx+2,y-3,3,2,lit(1,2));return;}
+    if(L===2){ // sobrado com loja embaixo
+      sh(13);pxsCaixa(bx,y,12,11,'#e9d9b8','#c9b894');pxR(bx-6,y-12,12,2,'#8a5a3c');for(let k=-5;k<5;k+=2){pxR(bx+k,y-6,1,2,tl[0]);pxR(bx+k+1,y-6,1,2,tl[1]);}
+      pxR(bx-4,y-3,3,3,'#3b2f2a');pxR(bx+2,y-3,3,2,lit(3,1));pxR(bx-4,y-10,2,2,lit(2,2));pxR(bx+2,y-10,2,2,lit(4,3));return;}
+    const hh=L===3?22:34,gl=(v&1)?['#7fb2dc','#5f93c4']:['#8cc4a8','#6aa68a']; // escritório / arranha-céu de vidro
+    sh(14);pxsCaixa(bx,y,12,hh,gl[0],gl[1]);pxR(bx-6,y-hh-1,12,2,'#6f6a62');
+    for(let f=0;f<(hh>>2);f++){pxR(bx-6,y-hh+3+f*4,12,1,pxMix(gl[0],'#ffffff',.35));if(night)for(let c=0;c<3;c++)if((f*5+c*3+v)%4)pxR(bx-5+c*4,y-hh+4+f*4,2,2,'#ffe9a0');}
+    if(L>=4){pxR(bx,y-hh-8,1,7,'#6f6a62');if(Math.floor(t/500)%2)pxR(bx,y-hh-9,1,1,'#ff3a3a');}
+    pxR(bx-2,y-3,4,3,'#3b2f2a');return;}
+  // indústria
+  sh(16);
+  if(L<=1){pxsCaixa(bx,y,10,6,'#a8a39a','#8c877e');pxR(bx-6,y-7,12,2,'#6f6a62');pxR(bx-4,y-3,3,3,'#3b2f2a');pxR(bx+3,y-14,2,8,'#7a3a2a');pxsFumo(bx+3,y-14,t,q);return;}
+  if(L===2){pxsCaixa(bx,y,14,7,'#a8a39a','#8c877e');for(let k=0;k<3;k++)pxTri(bx-5+k*5,y-11,5,4,'#8e939c','#6f6a62');pxR(bx-5,y-3,3,3,'#3b2f2a');pxR(bx+3,y-4,2,2,lit(1,1));pxR(bx+5,y-18,3,11,'#7a3a2a');pxsFumo(bx+5,y-18,t,q);return;}
+  pxsCaixa(bx,y,14,10,'#c9644a','#a24a36');for(let k=0;k<3;k++)pxTri(bx-5+k*5,y-14,5,4,'#8e939c','#6f6a62');for(let k=0;k<3;k++)pxR(bx-5+k*4,y-6,2,2,lit(k,2));pxR(bx-1,y-4,3,4,'#3b2f2a');
+  pxR(bx+4,y-26,3,16,'#7a3a2a');pxR(bx-7,y-22,3,12,'#7a3a2a');pxsFumo(bx+4,y-26,t,q);pxsFumo(bx-7,y-22,t,q+2);pxR(bx+7,y-7,3,7,'#c7ccd4');pxR(bx+7,y-8,3,1,'#9ea5af');}
 const pxPlaceHit=[];
 function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
@@ -6439,7 +6518,7 @@ function drawPix(t,ar,res){
   for(const tr of s.trees){const [x,y]=pxP(tr.i,tr.j);if(!vis(x,y))continue;items.push({d:tr.i+tr.j+.2,f:()=>pxTreeSpr(x,y,tr,pal,se)});}
   for(const ru of s.ruins){const [x,y]=pxP(ru.i,ru.j);if(!vis(x,y))continue;items.push({d:ru.i+ru.j+1,f:()=>{pxR(x-6,y-2,4,3,'#8e939c');pxR(x+1,y-3,5,3,'#6f6a62');pxR(x-2,y,6,2,'#a89d8a');}});}
   // casas
-  s.houses.forEach((h,q)=>{const [x,y]=pxP(h.i,h.j);if(!vis(x,y))return;items.push({d:h.i+h.j+.5,f:()=>pxHouseSpr(x,y,h.lv,h.prog,night,q,t,has('fogo')&&h.prog>=1)});
+  s.houses.forEach((h,q)=>{const [x,y]=pxP(h.i,h.j);if(!vis(x,y))return;items.push({d:h.i+h.j+.5,f:()=>pxLot(x,y,h,night,q,t,has('fogo')&&h.prog>=1,s,se)});
     if(h.prog>=1){const anchor=h.hub||'casaB';ISO.bld.push({id:anchor,x:(h.i+.5)*PXU,y:(h.j+.5)*PXU,hw:PXU*.55,hd:PXU*.55,px:1});}});
   // cerca/muro
   if(s.ring){const stone=has('livros');s.ring.forEach(([i,j,q])=>{const [x,y]=pxP(i,j);if(!vis(x,y))return;items.push({d:i+j+.1,f:()=>pxFence(x,y,stone)});});}
@@ -6452,6 +6531,8 @@ function drawPix(t,ar,res){
     if(id==='rio'&&has('moinho')){items.push({d:i+j+1,f:()=>{pxBuilding(x,y+3,2,id,night,t);const a=Math.floor(t/250)%2;pxR(x+6,y-6,1,8,'#8a5e34');pxR(x+3,y-3+a,7,1,'#8a5e34');}});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}}
   // obras do Arquiteto (r.builds): cada uma com seu sprite de pixel art
   {const sites=pxsSites(s,r);for(const id in sites){const [oi,oj]=sites[id],[x,y]=pxP(oi,oj);if(!vis(x,y))continue;items.push({d:oi+oj+.9,f:()=>pxsDraw(id,x,y+3,{night,t,fumo:has('fogo')})});}}
+  // carros e carroças nas ruas
+  {const tier=pxTier(),nh=s.houses.length;if(tier>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nc=Math.min(tier>=2?18:7,nh>>1);for(let k=0;k<nc;k++){const rn=runs[(k*5+1)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=(tier>=2?1.6:.55)*(1+(k%3)*.25),p=(((t/1000*sp*dir+k*3.7)%len)+len)%len+rn.a,off=dir*.2,ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.35,f:()=>pxCar(x,y,k,tier)});}}}}
   // gente
   const arr=hereNPCs(),crowd=arr.length>60;
   arr.forEach(n=>{const i=n.x/PXU-.5,j=n.y/PXU-.5,[x,y]=pxP(i,j);if(!vis(x,y))return;
