@@ -6408,8 +6408,9 @@ function pxObras(s){
   if(['campo','colina','savana','deserto','praia'].includes(bio)){const q=spot(8,t=>t===2||t===1,130);if(q)L.push({kind:'moinho',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+131)});}
   if(['montanha','colina','tundra','neve','deserto'].includes(bio)){const q=spot(7,t=>t===2||t===3,140);if(q)L.push({kind:'mina',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+141)});}
   if(['floresta','selva','campo','savana'].includes(bio)){const q=spot(7,t=>t===2,150);if(q)L.push({kind:'arvcasa',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+151)});}
+  if(['colina','campo','montanha','floresta','tundra','savana'].includes(bio)){const q=spot(6,t=>t===2||t===3,160);if(q)L.push({kind:'toca',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+161)});}
   return L;}
-function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);else if(ob.kind==='moinho')pxMoinhoVento(x,y,ob.v,t,night,se,s.bio);else if(ob.kind==='mina')pxMina(x,y,ob.v,t,night,se,s.bio);else if(ob.kind==='arvcasa')pxArvCasa(x,y,ob.v,t,night,se,s.bio);}
+function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);else if(ob.kind==='moinho')pxMoinhoVento(x,y,ob.v,t,night,se,s.bio);else if(ob.kind==='mina')pxMina(x,y,ob.v,t,night,se,s.bio);else if(ob.kind==='arvcasa')pxArvCasa(x,y,ob.v,t,night,se,s.bio);else if(ob.kind==='toca')pxToca(x,y,ob.v,t,night,se,s.bio);}
 // mina: boca em arco escorada de madeira na encosta, trilhos com vagoneta, monte de minerio e torre de elevacao
 function pxMina(bx,by,v,t,night,se,bio){
   const frio=se==='Inverno'||bio==='neve'||bio==='tundra',deser=bio==='deserto',L=deser?'#d9b88a':'#a8a39a',M=deser?'#b98f5f':'#8e8a82',D=deser?'#8c6a42':'#6a665f';
@@ -6457,6 +6458,28 @@ function pxArvCasa(bx,by,v,t,night,se,bio){
   // bandeirola e lampiao
   const w=Math.round(Math.sin(t/260+v*9));pxR(bx+2,by-40,1,5,'#5a3d22');pxR(bx+3,by-40,3+w,2,v>.5?'#d8584a':'#4a8ad0');
   pxR(bx-8,by-14,1,2,'#3b2f2a');pxR(bx-8,by-12,1,1,night?'#ffcf5a':'#c9a040');}
+// toca/casa na encosta: monte de relva com porta redonda, janela, chamine com fumaca e canteiro
+function pxToca(bx,by,v,t,night,se,bio){
+  const frio=se==='Inverno'||bio==='tundra',out=se==='Outono',g1=frio?'#eaf2f6':(out?'#a8a04a':'#6fbf4d'),g2=frio?'#cfdde6':(out?'#8f8a3c':'#5aa843'),g3=frio?'#b8cfda':(out?'#76722f':'#4a8f3a');
+  pxR(bx-14,by-1,28,4,'rgba(0,0,0,.2)');
+  // monte em tres tons
+  const H=15;for(let k=0;k<H;k++){const w=Math.round(8+Math.sin((k+1)/H*1.5)*20),hw=w>>1,y=by-H+1+k;pxR(bx-hw,y,hw,1,k<4?g1:(k%5===4?g3:g2));pxR(bx,y,w-hw,1,k<4?g2:g3);}
+  pxR(bx-8,by-11,3,1,g1);pxR(bx+3,by-9,2,1,g1);if(!frio){pxR(bx-9,by-6,1,1,'#ff9ac0');pxR(bx+7,by-5,1,1,'#fff08a');pxR(bx-4,by-12,1,1,v>.5?'#ff6a6a':'#fff08a');}
+  // pedras da base
+  pxR(bx-13,by-2,3,2,'#8e8a82');pxR(bx+10,by-2,3,2,'#6f6b64');pxR(bx-11,by-3,2,1,'#b9b5ac');
+  // porta redonda de hobbit com moldura
+  const dc=['#3f8a6a','#c9644a','#d9b95f','#4a8ad0'][(v*4)|0];
+  pxR(bx-4,by-8,8,8,'#5a4a3a');pxR(bx-3,by-9,6,1,'#5a4a3a');pxR(bx-3,by-8,6,8,dc);pxR(bx-2,by-9,4,1,dc);pxR(bx-3,by-4,6,1,pxMix(dc,'#000000',.25));
+  pxR(bx+1,by-4,1,1,'#ffd060');
+  // janela redonda
+  pxR(bx-10,by-6,3,3,'#5a4a3a');pxR(bx-9,by-5,1,1,night?'#ffd060':'#bfe0ff');pxR(bx-10,by-5,3,1,night?'#ffd060':'#8ab8d8');
+  if(night){pxR(bx-11,by-7,5,5,'rgba(255,208,96,.22)');pxR(bx-4,by-3,8,3,'rgba(255,208,96,.2)');}
+  // chamine e fumaca
+  pxR(bx+6,by-16,3,5,'#8e8a82');pxR(bx+6,by-17,3,1,'#6f6b64');
+  for(let k=0;k<4;k++){const ph=((t/600+k*.25+v)%1),yy=by-18-ph*10,xx=bx+7+Math.sin(ph*5+k)*1.5;pxR(xx,yy,2,1,'rgba(235,235,235,'+(0.7-ph*.6).toFixed(2)+')');}
+  // cerquinha e canteiro
+  for(let q=0;q<4;q++){pxR(bx+8+q*2,by+1+q,1,3,'#a9794a');}pxR(bx+8,by+2,7,1,'#8a5e34');
+  if(!frio){pxR(bx-7,by+1,1,1,'#ff6a6a');pxR(bx-5,by+2,1,1,'#fff08a');pxR(bx-3,by+1,1,1,'#ff9ac0');pxR(bx-8,by+2,5,1,'#4a8f3a');}}
 // moinho de vento: torre troncoconica de pedra com capuz de palha e quatro velas giratorias
 function pxMoinhoVento(bx,by,v,t,night,se,bio){
   const frio=se==='Inverno',pal=bio==='deserto'||bio==='praia'?['#e8d6a8','#c9b283','#a3905f']:(v>.5?['#d8d2c4','#b4aea0','#8e887c']:['#c9644a','#a24a36','#7f3a2a']);
