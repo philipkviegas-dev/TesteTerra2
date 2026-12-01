@@ -2356,7 +2356,7 @@ function update(dt){TICK++;if(SWEEP){SWEEP=false;NPCS=NPCS.filter(o=>!o._dead);}
     if(!night&&n.task.startsWith('atividade')&&(nd.energia<15||(nd.fome<20&&!ACTIVITIES[n.task.slice(10)].food&&(n.food>=1||world.reserva>=1))))decide(n);
     move(n,dt);perform(n,dt);
   });
-  warTick(dt);
+  warTick(dt);brigaTick(dt);
   if((PT=(PT+1)%4)===0){const dtP=dt*4;
   const HN=hereNPCs(),GRID=new Map(),gk=(x,y)=>((x/140)|0)*1000+((y/140)|0);
   HN.forEach(n=>{const k=gk(n.x,n.y);let c=GRID.get(k);if(!c){c=[];GRID.set(k,c);}c.push(n);});
@@ -3960,6 +3960,21 @@ function warTick(dt){const W=PXWAR;if(!W)return;W.t+=dt;
     if(!n.duelWith){const g=W.g[k%W.g.length];if(g){go(n,g,-1);n.tx=n.x;n.ty=n.y;}}});
   W.g.forEach(g=>{if(g.duelWith)g.duelEnd=performance.now()+800;});
   if(!W.t1&&W.g.every(g=>g.duelWith))W.t1=W.t;if((W.t1&&W.t-W.t1>110)||W.t>600){W.d.forEach(n=>{n.duelWith=null;if(byId(n.id))decide(n);});PXWAR=null;try{W.cb();}catch(e){console.error(e);}}}
+// ---- briga de crime visual: o agressor anda até a vítima, os dois lutam alguns segundos e só então sai o efeito ----
+function crimeBriga(n,v){const k=armaMul(n,v);if(k<.85&&Math.random()<.4){hurt(n,6,`apanhou de ${v.name} ao tentar brigar`);crime(n,'agressão',v,`tentou bater em ${v.name} e apanhou`);return;}hurt(v,Math.round(8*k),`foi atacado(a) por ${n.name}`);crime(n,'agressão',v,`bateu em ${v.name}${armaP(n)>=1.7?' com '+ARMA_MAP[n.ar.a].n:''}`,k>=2.2);}
+const PXBRIGAS=[];
+function brigaScene(a,b,fx){
+  const v=activeRegion();if(!v||!started||typeof view==='undefined'||view!=='cidade'||isNight()||PXBRIGAS.length>=3||PXWAR)return false;
+  if(!here(a)||!here(b)||a.duelWith||b.duelWith||a.isChild||b.isChild||a.preso||b.preso)return false;
+  PXBRIGAS.push({a:a.id,b:b.id,fx,t:0,eng:0});a.task='luta';b.task='luta';a.bubble='😠';b.bubble='😨';return true;}
+function brigaTick(dt){
+  for(let k=PXBRIGAS.length-1;k>=0;k--){const B=PXBRIGAS[k],a=byId(B.a),b=byId(B.b);B.t+=dt;
+    const fim=()=>{PXBRIGAS.splice(k,1);[a,b].forEach(n=>{if(n){n.duelWith=null;if(!n._dead)decide(n);}});try{B.fx();}catch(e){console.error(e);}};
+    if(!a||!b||a._dead||b._dead||B.t>500){fim();continue;}
+    if(!B.eng){const tx=b.x+PXU*.5,ty=b.y-PXU*.5,dx=tx-a.x,dy=ty-a.y,dd=Math.hypot(dx,dy),sp=3.2*dt;
+      if(dd>3){a.x+=dx/dd*Math.min(sp,dd);a.y+=dy/dd*Math.min(sp,dd);a.walking=true;a.tx=a.x;a.ty=a.y;}
+      else{B.eng=B.t;a.walking=false;a.duelWith=b.id;b.duelWith=a.id;}}
+    if(B.eng){const nw=performance.now();a.duelEnd=b.duelEnd=nw+800;if(B.t-B.eng>90)fim();}}}
 function battle(a,b,pair){
   // frente de batalha: um par de regiões vizinhas
   const fronts=[];facRegions(a).forEach(r=>r.nb.concat(has('barcos')?r.sea:[]).forEach(id=>{const o=MAP.regions[id];if(o.faction===b.id)fronts.push([r,o]);}));
@@ -4158,7 +4173,7 @@ function maldadeYear(){NPCS.forEach(n=>{if(n.preso&&!n._dead){if(day>=n.preso.at
   switch(R(op)){
    case 'roubo':if(v.food>0){v.food--;n.food++;}else world.reserva=Math.max(0,world.reserva-2);crime(n,'roubo',v,`roubou comida de ${v.name}`);break;
    case 'fofoca':m.slice(0,4).forEach(w=>relate(w,v,-6));crime(n,'calúnia',v,`espalhou mentiras sobre ${v.name}`);break;
-   case 'briga':{const k=armaMul(n,v);if(k<.85&&Math.random()<.4){hurt(n,6,`apanhou de ${v.name} ao tentar brigar`);crime(n,'agressão',v,`tentou bater em ${v.name} e apanhou`);break;}hurt(v,Math.round(8*k),`foi atacado(a) por ${n.name}`);crime(n,'agressão',v,`bateu em ${v.name}${armaP(n)>=1.7?' com '+ARMA_MAP[n.ar.a].n:''}`,k>=2.2);break;}
+   case 'briga':if(brigaScene(n,v,()=>{if(!n._dead&&!v._dead)crimeBriga(n,v);}))break;crimeBriga(n,v);break;
    case 'agressao':{const k=armaMul(n,v);hurt(v,Math.round(16*k),`foi ferido(a) gravemente por ${n.name}`);if(k>=2.4&&canKill()&&Math.random()<.12){crime(n,'agressão',v,`feriu ${v.name} de propósito`,true);die(v,`ferimentos de ${ARMA_MAP[n.ar.a].n} (${n.name})`,r.name);break;}crime(n,'agressão',v,`feriu ${v.name} de propósito`,true);break;}
    case 'incendio':world.reserva=Math.max(0,world.reserva-5);m.slice(0,2).forEach(w=>hurt(w,8,'se queimou num incêndio criminoso'));crime(n,'incêndio',null,`ateou fogo em ${r.name}`,true);
       {world.livros=world.livros||{};const ks=Object.keys(world.livros).filter(k=>k.startsWith(n.region+':'));if(ks.length&&Math.random()<0.6){const k=ks[Math.floor(Math.random()*ks.length)],f=FEITO[k.split(':')[1]];const au=world.livros[k].autor;delete world.livros[k];if(f){log('big',`🔥📕 O livro de ${au} sobre ${f.nome} queimou no incêndio.`,[n.id]);weekNote('feito',`o livro de ${au} sobre ${f.nome} queimou`);}}}break;
