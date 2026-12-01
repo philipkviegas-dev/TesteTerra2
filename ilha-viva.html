@@ -6398,8 +6398,36 @@ function pxObras(s){
   const cand=[];for(let j=3;j<PXM-3;j++)for(let i=3;i<PXN-3;i++){const t0=T(i,j);if((t0!==1&&t0!==2)||O(i,j)||RD(i,j))continue;
     for(const [ax,di,dj] of [['i',1,0],['j',0,1]]){let n=0;while(n<4&&W(i+di*(n+1),j+dj*(n+1)))n++;if(n>=2)cand.push({i,j,ax,n:Math.min(n,3),d:Math.hypot((i-s.ci)/1.5,j-s.cj)});}}
   if(cand.length){const c=cand.filter(q=>q.d>5).sort((a,b)=>a.d-b.d)[0]||cand[0];L.push({kind:'doca',i:c.i,j:c.j,ax:c.ax,n:c.n,v:pxH(c.i,c.j,s.seed+120)});}
+  // lote livre generico (grama cercada de grama/pedra, longe do centro, do monumento e de lugares)
+  const spot=(minD,tyOk,salt)=>{let best=null,bs=-1;const R=(a,b)=>pxIn(a,b)&&(T(a,b)===2||T(a,b)===3);
+    for(let j=4;j<PXM-4;j++)for(let i=4;i<PXN-4;i++){const k=pxIdx(i,j);if(!tyOk(s.ty[k])||s.occ[k]||RD(i,j)||!R(i+1,j)||!R(i-1,j)||!R(i,j+1)||!R(i,j-1))continue;
+      const d=Math.hypot((i-s.ci)/1.5,j-s.cj);if(d<minD)continue;if(s.mon&&Math.hypot(i-s.mon.i,j-s.mon.j)<5)continue;let near=false;for(const id in PLACES){const q=PLACES[id];if(Math.hypot(q.x/PXU-.5-i,q.y/PXU-.5-j)<3.5){near=true;break;}}if(near)continue;
+      let sc=pxH(i,j,s.seed+salt);for(const o of L)if(Math.hypot(o.i-i,o.j-j)<6)sc-=1;if(sc>bs){bs=sc;best={i,j};}}
+    if(best&&bs>-.5)s.occ[pxIdx(best.i,best.j)]=6;return best&&bs>-.5?best:null;};
+  const bio=s.bio;
+  if(['campo','colina','savana','deserto','praia'].includes(bio)){const q=spot(8,t=>t===2||t===1,130);if(q)L.push({kind:'moinho',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+131)});}
   return L;}
-function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);}
+function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);else if(ob.kind==='moinho')pxMoinhoVento(x,y,ob.v,t,night,se,s.bio);}
+// moinho de vento: torre troncoconica de pedra com capuz de palha e quatro velas giratorias
+function pxMoinhoVento(bx,by,v,t,night,se,bio){
+  const frio=se==='Inverno',pal=bio==='deserto'||bio==='praia'?['#e8d6a8','#c9b283','#a3905f']:(v>.5?['#d8d2c4','#b4aea0','#8e887c']:['#c9644a','#a24a36','#7f3a2a']);
+  pxR(bx-9,by-1,18,4,'rgba(0,0,0,.2)');const H=18;
+  for(let k=0;k<H;k++){const w=Math.round(12-k*.22),hw=w>>1,y=by-H+1+k+0;pxR(bx-hw,y,hw,1,k%4===3?pal[1]:pal[0]);pxR(bx,y,w-hw,1,k%4===3?pal[2]:pal[1]);}
+  pxR(bx-6,by-1,12,1,pal[2]);
+  // porta, janela
+  pxR(bx-2,by-6,3,6,'#5a3d22');pxR(bx-1,by-6,1,1,'#7a5530');pxR(bx+1,by-12,2,2,night?'#ffd060':'#3b4a5a');
+  if(night)pxR(bx,by-12,4,3,'rgba(255,208,96,.25)');
+  // capuz
+  pxTri(bx,by-H-5,12,6,frio?'#f4f8fb':'#d9b95f',frio?'#dde8ee':'#b8964a');
+  pxR(bx-5,by-H+1,10,1,'#5a3d22');
+  // velas
+  const hx=bx,hy=by-H-1,a0=t/1400+v*6,Ln=12;
+  for(let k=0;k<4;k++){const a=a0+k*Math.PI/2,cx=Math.cos(a),sy=Math.sin(a);
+    pxLine(hx,hy,hx+cx*Ln,hy+sy*Ln,'#5a3d22');
+    // pano da vela (paralelo ao braco, deslocado)
+    const px=-sy,py=cx;for(let r=3;r<=Ln;r+=1){const w=r>6?2:1;for(let o=1;o<=w;o++){pxR(hx+cx*r+px*o,hy+sy*r+py*o,1,1,r%3===0?'#d8d0b8':'#f2ead6');}}}
+  pxR(hx-1,hy-1,3,3,'#3b2f2a');pxR(hx,hy,1,1,'#8a6238');}
+
 function pxDoca(x,y,ax,n,v,t,night,se){
   const sg=ax==='i'?1:-1,frio=se==='Inverno',pt=(p,q,z)=>[x+(p-q)*sg,y+Math.round((p+q)/2)-(z||0)],L=6*n+4;
   // sombra/reflexo na agua e estacas
