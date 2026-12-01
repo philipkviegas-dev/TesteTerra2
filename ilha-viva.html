@@ -4789,6 +4789,12 @@ function tbar(n,k){const v=n.traits[k],pos=v>=0,w=Math.abs(v)/2;const lab=Math.a
 let cardTab='ficha';
 function cardTabs(){return `<div class="tabs" style="margin:4px 0">${[['ficha','👤 Ficha'],['diario','📖 Diário'],['familia','🌳 Família']].map(([k,l])=>`<button class="${cardTab===k?'on':''}" onclick="cardTab='${k}';renderInfo()">${l}</button>`).join('')}</div>`;}
 // ---- Painel de informações da ilha/região/ficha ----
+// Painel de info: não reescreve o HTML enquanto o botão do mouse está apertado sobre ele (senão o clique se perde)
+let INFO_HOLD=false;
+(function(){const inf=document.getElementById('info');if(!inf)return;
+  inf.addEventListener('pointerdown',()=>{INFO_HOLD=true;});
+  const solta=()=>{setTimeout(()=>{INFO_HOLD=false;},0);};
+  window.addEventListener('pointerup',solta);window.addEventListener('pointercancel',solta);})();
 function renderInfo(){if(view==='mapa'||!started)return renderMapInfo();if(mode==='ilha')return renderIsland();const n=byId(selected&&selected.id);if(!n)return showIsland();
   if(cardTab!=='ficha'){document.getElementById('info').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px">👤 ${N(n)}${n.surname?' <span class="hint">'+n.surname+'</span>':''}</span><button onclick="showIsland()" style="font-size:12px">← Ilha inteira</button></div>${cardTabs()}${cardTab==='diario'?diaryHTML(n):familyHTML(n)}`;return;}
   const r=roleOf(n),lk=r?(n.jobLike[r.id]||0):0;
@@ -6417,7 +6423,7 @@ function loop(t){
   if(!paused){const t0=performance.now();for(let i=0;i<speed;i++){update(raw);if(i>=1&&performance.now()-t0>14)break;}DORM.pump(BOOKWAIT?40:speed>=20?12:7);}
   if(view==='mapa'||!started)drawMap();else if(view==='cidade'){drawIso(t);try{drawClickFx();}catch(e){}try{drawVinheta();}catch(e){}}else{drawWorld(t);[...hereNPCs()].sort((a,b)=>a.y-b.y).forEach(n=>{ctx.globalAlpha=mode==='morador'&&n!==selected?0.35:1;drawNPC(n,t);});ctx.globalAlpha=1;try{drawCriaturas();}catch(e){}try{drawClickFx();}catch(e){}try{drawVinheta();}catch(e){}}
   hudClock();
-  if(++tick%15===0){if(!paused||tick%60===0){const inf=document.getElementById('info'),st=inf?inf.scrollTop:0;renderInfo();if(inf)inf.scrollTop=st;}hudUpdate();}
+  if(++tick%15===0){if(started&&(!paused||tick%60===0)&&!INFO_HOLD){const inf=document.getElementById('info'),st=inf?inf.scrollTop:0;renderInfo();if(inf)inf.scrollTop=st;}hudUpdate();}
   requestAnimationFrame(loop);
 }
 document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Continuar':'⏸ Pausar';};
