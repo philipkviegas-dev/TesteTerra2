@@ -6399,7 +6399,7 @@ function pxPerson(n,bx,by,t,sel,hov){
   if(!(n.task==='dormir'&&atTarget(n))){pxR(bx-1,by-(ch?6:7),1,1,'#3b2f2a');pxR(bx+1,by-(ch?6:7),1,1,'#3b2f2a');}
   if(n.species==='elfo'||n.species==='meioelfo'){pxR(bx-3,by-(ch?7:8),1,1,sk);pxR(bx+2,by-(ch?7:8),1,1,sk);}
   if(n.species==='atlante'||n.species==='meioatlante'){pxR(bx-3,by-(ch?7:8),1,2,'#4fd0d8');pxR(bx+2,by-(ch?7:8),1,2,'#4fd0d8');}
-  if(n.flag){pxR(bx-3,by-13,1,6,'#6b4724');pxR(bx-2,by-13,3,2,n.flag);}
+  if(n.flag){pxR(bx-3,by-13,1,6,'#6b4724');{const wv=Math.floor(t/180+(n.ageDays|0)%3)%3;pxR(bx-2,by-13,3+(wv===1?1:0),2,n.flag);pxR(bx-2+(wv===2?1:0),by-11,2+(wv===1?1:0),1,pxMix(n.flag,'#000000',.25));}}
   const dw=n.duelWith?duelOf(n):null;
   if(dw){const fd=((dw.x-n.x)-(dw.y-n.y))>=0?1:-1,sw=Math.floor(t/140+(n.x|0)%3)%2;
     pxR(bx+fd*2+(fd<0?-1:0),by-(sw?8:5),2,1,sk);pxR(bx+fd*4+(fd<0?-1:0),by-(sw?10:6),1,3,'#cfd6de');
