@@ -1602,7 +1602,7 @@ function buildOwnHouse(n){const r=regionOf(n);if(!r||!has('abrigo')||n.isChild)r
   const chance=tem===0?.3+esp:Math.max(0,.06+esp-tem*.12);
   if(Math.random()>chance)return;
   const lim=Math.max(3,Math.floor(((PX.st&&PX.st.get(r.id))||{grass:90}).grass*.3));if(3+(r.builtHouses||0)>=lim)return;
-  r.builtHouses=(r.builtHouses||0)+1;n.ownHouse=tem+1;
+  r.builtHouses=(r.builtHouses||0)+1;(r.donos=r.donos||[]).push(n.id);n.ownHouse=tem+1;
   log('',`🏠 ${N(n)} resolveu construir ${tem?'mais uma casa':'a própria casa'}${n.partner&&byId(n.partner)?' para morar com '+byId(n.partner).name:''}.`,[n.id]);remember(n,'construí minha casa com as minhas mãos',8);shape(n,'diligencia',2,'construiu a própria casa');}
 function doActivity(n,k){
   const A=ACTIVITIES[k],nd=n.needs;
@@ -6497,7 +6497,10 @@ const PX_CLIMA={campo:{w:['#f0e2c0','#d4c39a'],r:['#d96a4c','#3f6fa8','#8a5a3c',
 PX_CLIMA.tundra=PX_CLIMA.neve;PX_CLIMA.colina=PX_CLIMA.campo;
 const PX_TOLDO=[['#d62b26','#f2ead6'],['#3f6fa8','#f2ead6'],['#2f9a5a','#f2ead6'],['#e8c85a','#d96a4c']];
 // um lote: h={i,j,lv,prog,z:'res'|'com'|'ind'}. Andares pelo nível (época + aperto) e distância do centro; cores pelo clima e pela classe.
-function pxLot(bx,by,h,night,q,t,fumo,s,se){
+// casas construídas por um habitante ganham um tapete na cor dele diante da porta (as 3 primeiras são dos fundadores)
+function pxLot(bx,by,h,night,q,t,fumo,s,se){pxLot0(bx,by,h,night,q,t,fumo,s,se);
+  const o=s&&s.donos&&q>=3?byId(s.donos[q-3]):null;if(o&&h.prog>=1)pxR(bx-4,by+2,3,1,o.color||'#c4564a');}
+function pxLot0(bx,by,h,night,q,t,fumo,s,se){
   const z=h.z||'res';
   if(h.prog<1||(z==='res'&&h.lv===0)){pxHouseSpr(bx,by,Math.max(h.lv,z==='res'?0:1),h.prog,night,q,t,fumo);return;}
   const cl=PX_CLIMA[s.bio]||PX_CLIMA.campo,u=pxH(h.i,h.j,s.seed+31),cls=u<.3?0:u>.82?2:1,v=(u*997)|0,y=by+2,snow=!!cl.snow||se==='Inverno';
@@ -6568,6 +6571,7 @@ function drawPix(t,ar,res){
   for(const tr of s.trees){const [x,y]=pxP(tr.i,tr.j);if(!vis(x,y))continue;items.push({d:tr.i+tr.j+.2,f:()=>pxTreeSpr(x,y,tr,pal,se)});}
   for(const ru of s.ruins){const [x,y]=pxP(ru.i,ru.j);if(!vis(x,y))continue;items.push({d:ru.i+ru.j+1,f:()=>{pxR(x-6,y-2,4,3,'#8e939c');pxR(x+1,y-3,5,3,'#6f6a62');pxR(x-2,y,6,2,'#a89d8a');}});}
   // casas
+  s.donos=r.donos||[];
   s.houses.forEach((h,q)=>{const [x,y]=pxP(h.i,h.j);if(!vis(x,y))return;items.push({d:h.i+h.j+.5,f:()=>pxLot(x,y,h,night,q,t,has('fogo')&&h.prog>=1,s,se)});
     if(h.prog>=1){const anchor=h.hub||'casaB';ISO.bld.push({id:anchor,x:(h.i+.5)*PXU,y:(h.j+.5)*PXU,hw:PXU*.55,hd:PXU*.55,px:1});}});
   // cerca/muro
