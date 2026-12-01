@@ -175,7 +175,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
   <script>document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='menuBtn'&&!b.closest('.keep')&&!b.closest('.deuzbox'))setTimeout(()=>document.querySelector('header').classList.remove('open'),150);});</script>
   <span class="hg keep" data-t="Tempo"><button id="pause" title="Pausar ou retomar o tempo">⏸ Pausar</button>
   <button title="Velocidade normal" data-speed="1" class="on">1×</button><button title="Velocidade 3× (1 dia = 1 ano)" data-speed="3">3×</button><button title="Velocidade 8× (1 dia = 1 ano)" data-speed="8">8×</button><button title="Velocidade 20× (1 dia = 1 ano)" data-speed="20">20×</button><button title="Velocidade 50× (1 dia = 1 ano)" data-speed="50">50×</button></span>
-  <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button></span>
+  <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="camLivre" title="Câmera livre na cidade: arraste o chão ou use as setas/WASD para passear sem seguir ninguém (tecla C). Clicar num habitante volta a seguir." onclick="camLivre()">🧭 Livre</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button></span>
   <span class="hg" data-t="Camadas"><button class="on" id="lyFac" title="Mostrar/ocultar as cores dos países" onclick="toggleLayer('fac')">🏳️</button><button class="on" id="lyWar" title="Mostrar/ocultar guerras e catástrofes" onclick="toggleLayer('war')">⚔️</button><button class="on" id="lyNom" title="Mostrar/ocultar os nomes" onclick="toggleLayer('nom')">🔤</button><button class="on" id="lyDec" title="Mostrar/ocultar construções e decoração" onclick="toggleLayer('dec')">🏰</button><button class="on" id="lyRot" title="Mostrar/ocultar rotas comerciais" onclick="toggleLayer('rot')">🚚</button><button id="somBtn" title="Ligar/desligar os sons de conquistas e eras" onclick="toggleSom()">🔇</button></span>
   <span class="hg" data-t="Poderes"><button id="event" title="Um acaso qualquer da Deuz">🎲 Evento</button><span class="deuzbox"><select id="aiPick" title="Para quem é o pedido"><option value="deuz">🎲 Deuz</option><option value="arq">🏗️ Arquiteto</option><option value="fan">🔮 Fantasy</option></select><input id="deuzIn" placeholder="🎲 Peça à Deuz: &quot;meteoro em Kaloor&quot;, &quot;uma peste leve&quot;…" autocomplete="off"><button id="deuzGo">Pedir</button></span></span>
   <span class="hg" data-t="Jogo"><button id="saveBtn" title="Salvar a partida">💾</button><button id="loadBtn" title="Continuar a partida salva">📂</button><button id="expBtn" title="Baixar a partida como arquivo .ivsave">⬇️</button><button id="impBtn" title="Carregar uma partida de arquivo .ivsave">⬆️</button><input type="file" id="impFile" accept=".ivsave" style="display:none"><button id="livroBtn" title="Livro do Mundo: linha do tempo, Casas, eras e povos" onclick="livroAbre()">📖 Livro</button>
@@ -722,7 +722,10 @@ function renderTabs(){
   document.getElementById('modeIlha').classList.toggle('on',mode==='ilha');
   document.getElementById('modeMorador').classList.toggle('on',mode==='morador');
 }
-function follow(n){mode='morador';selected=n;cardTab='ficha';setTimeout(()=>fabSuggest(n),0);document.getElementById('fabPanel').style.display='';document.getElementById('fabWho').textContent=n.name;renderTabs();renderLog();renderInfo();}
+// CÂMERA LIVRE da cidade: PX.fg=[gx,gy] é o ponto olhado (coords da câmera); null = segue o habitante escolhido
+function camLivre(on){if(typeof PX==='undefined')return;if(on==null)on=!PX.fg;if(on){if(view!=='cidade'&&started)setView('cidade');PX.fg=[PX.cx||0,PX.cy||0];}else PX.fg=null;const b=document.getElementById('camLivre');if(b)b.classList.toggle('on',!!PX.fg);}
+function camMove(dx,dy){if(!PX.fg)camLivre(true);PX.fg[0]=Math.max(-PXM*6,Math.min(PXN*6,PX.fg[0]+dx));PX.fg[1]=Math.max(0,Math.min((PXN+PXM)*3,PX.fg[1]+dy));}
+function follow(n){if(typeof PX!=='undefined'&&PX.fg)camLivre(false);mode='morador';selected=n;cardTab='ficha';setTimeout(()=>fabSuggest(n),0);document.getElementById('fabPanel').style.display='';document.getElementById('fabWho').textContent=n.name;renderTabs();renderLog();renderInfo();}
 // nome de líder clicável nos menus: abre a ficha do personagem
 // FAVORITOS: o jogador comanda todos, então marca com ⭐ quem quer acompanhar; a lista aparece no painel do mapa e o ⭐ nas abas de quem está na região
 function favList(){return world.favoritos=world.favoritos||[];}
@@ -1766,14 +1769,26 @@ function perform(n,dt){
   if(t.startsWith('atividade:')&&n.timer>110)return doActivity(n,t.slice(10));
 }
 // o habitante decide, por vontade própria, levantar a própria casa: quem não tem, quem formou casal ou tem filhos, quem sonha com casa própria.
-function buildOwnHouse(n){const r=regionOf(n);if(!r||!has('abrigo')||n.isChild)return;
+function buildOwnHouse(n){const r=regionOf(n);if(!r||n.isChild)return;
   const kids=(n.kids||[]).length,tem=n.ownHouse||0,esp=(n.partner ? .25 : 0)+Math.min(.2,kids*.07)+(T(n,'diligencia')>.2?.1:0);
   const chance=tem===0?.3+esp:Math.max(0,.06+esp-tem*.12);
   if(Math.random()>chance)return;
-  const lim=Math.max(3,Math.floor(((PX.st&&PX.st.get(r.id))||{grass:90}).grass*.3));if(3+(r.builtHouses||0)>=lim)return;
+  const lim=Math.max(3,Math.floor(((PX.st&&PX.st.get(r.id))||{grass:90}).grass*.3));if((r.builtHouses||0)>=lim)return;
   r.builtHouses=(r.builtHouses||0)+1;(r.donos=r.donos||[]).push(n.id);n.ownHouse=tem+1;
+  // ONDE: cada um escolhe o próprio lugar — junto de uma casa de vizinho (quem gosta de gente) ou onde está pisando (quem prefere sossego)
+  try{const st=PX.st&&PX.st.get(r.id),viz=st&&st.houses.filter(h=>h.prog>=1);let at={i:Math.round(n.x/PXU-.5),j:Math.round(n.y/PXU-.5),dono:n.id};
+    if(viz&&viz.length&&Math.random()<(.4+(T(n,'sociabilidade')||0)*.4)){const h=R(viz);at={i:h.i+((Math.random()*5-2)|0),j:h.j+((Math.random()*5-2)|0),dono:n.id};}
+    (r.obras=r.obras||[]).push(at);}catch(e){}
   try{const o=imovNovo(r.id,'casa',n.id,imovPreco(r.id,'casa'));if(n.lar==null){n.lar=o.id;o.morad.push(n.id);}}catch(e){}
   log('',`🏠 ${N(n)} resolveu construir ${tem?'mais uma casa':'a própria casa'}${n.partner&&byId(n.partner)?' para morar com '+byId(n.partner).name:''}.`,[n.id]);remember(n,'construí minha casa com as minhas mãos',8);shape(n,'diligencia',2,'construiu a própria casa');}
+// o habitante decide levantar um lugar de convivência (roda de pedras, fogueira, praça) onde o povo se junta; nasce das casas já feitas, nunca pronto
+function buildPonto(n){const r=regionOf(n);if(!r||n.isChild||(r.builtHouses||0)<2)return;
+  const ps=r.pontos=r.pontos||[],lim=1+Math.floor((r.builtHouses||0)/8);if(ps.length>=lim)return;
+  if(Math.random()>.12+Math.max(0,T(n,'sociabilidade')||0)*.2)return;
+  const tipo=has('escrita')?'praca':has('fogo')?'fogueira':'roda',i=Math.round(n.x/PXU-.5),j=Math.round(n.y/PXU-.5);
+  if(ps.some(p=>Math.hypot(p.i-i,p.j-j)<8))return;
+  ps.push({i,j,tipo,dono:n.id});
+  log('',`🔥 ${N(n)} reuniu o povo e levantou ${tipo==='praca'?'uma praça':tipo==='fogueira'?'uma fogueira de convivência':'uma roda de pedras'} para o povo se encontrar.`,[n.id]);remember(n,'criei um lugar onde o povo se junta',8);shape(n,'sociabilidade',2,'criou um lugar de convivência');}
 function doActivity(n,k){
   const A=ACTIVITIES[k],nd=n.needs;
   let chance=0.45+n.skill[k]/200+0.15*T(n,'diligencia')+(has('ferramentas')&&['coletar','cacar','lascar','construir'].includes(k)?0.1:0)-(k==='cacar'&&!has('lanca')?0.2:0);
@@ -1783,7 +1798,7 @@ function doActivity(n,k){
     if(A.food){const y=Math.max(1,Math.round(A.food*(has('ferramentas')?1.3:1)*(k==='pescar'&&has('barcos')?1.5:1)*lugMul(A.place)*(k==='pescar'?({seco:.4,alagado:.6})[lugEst('rio')]||1:1)));gainFood(n,y,false);}
     if(A.kp)world.kp+=A.kp*(1+n.skill[k]/150)*(1+0.4*T(n,'curiosidade'))*(n.isChild?0.5:1);
     if(A.shelter)world.shelter=Math.min(world.shelter+1,10+NPCS.length);
-    if(k==='construir')buildOwnHouse(n);
+    if(k==='construir'){buildOwnHouse(n);buildPonto(n);}
     if(A.fun)nd.diversao=clamp(nd.diversao+A.fun);
     n.skill[k]=clamp(n.skill[k]+4);n.liking[k]=clamp(n.liking[k]+6,-100,100);nd.diversao=clamp(nd.diversao+4+n.liking[k]/12);
     for(const tr in A.trait)shape(n,tr,A.trait[tr]*2,`gostou de ${verb(k)}`);
@@ -5019,7 +5034,13 @@ cv.onpointermove=e=>{if(PTR.has(e.pointerId))PTR.set(e.pointerId,[e.clientX,e.cl
     if(!MZ.moved){const pk=mapPick(e);mapHover=pk.r||null;mapWarHov=pk.war?{a:pk.war.a,b:pk.war.b}:null;cv.style.cursor=(pk.r||pk.war)?'pointer':'';}}};
 cv.onpointerdown=e=>{PTR.set(e.pointerId,[e.clientX,e.clientY]);try{cv.setPointerCapture(e.pointerId);}catch(_){}
   if(PTR.size===2){const [a,b]=[...PTR.values()];_pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);MZ.drag=null;MZ.moved=true;return;}
-  if(view==='mapa'||!started){const [rx,ry]=evRaw(e);MZ.drag={sx:rx,sy:ry,ox:MZ.x,oy:MZ.y};MZ.moved=false;}};
+  if(view==='mapa'||!started){const [rx,ry]=evRaw(e);MZ.drag={sx:rx,sy:ry,ox:MZ.x,oy:MZ.y};MZ.moved=false;}
+  else if(view==='cidade'&&PX.cx!=null){CAMD={sx:e.clientX,sy:e.clientY,gx:PX.fg?PX.fg[0]:PX.cx,gy:PX.fg?PX.fg[1]:PX.cy,on:false};MZ.moved=false;}};
+let CAMD=null;
+cv.addEventListener('pointermove',e=>{if(!CAMD||PTR.size>1)return;const dx=e.clientX-CAMD.sx,dy=e.clientY-CAMD.sy;
+  if(!CAMD.on&&Math.hypot(dx,dy)>(e.pointerType==='touch'?10:5)){CAMD.on=true;MZ.moved=true;PX.fg=[CAMD.gx,CAMD.gy];const b=document.getElementById('camLivre');if(b)b.classList.add('on');cv.style.cursor='grabbing';}
+  if(CAMD.on){const k=(W/cv.getBoundingClientRect().width)/PX.S;PX.fg=[CAMD.gx-dx*k,CAMD.gy-dy*k];camMove(0,0);PX.cx=PX.fg[0];PX.cy=PX.fg[1];}});
+addEventListener('pointerup',()=>{if(CAMD&&CAMD.on)cv.style.cursor='';CAMD=null;});
 const _ptrFim=e=>{const eraToque=e.pointerType==='touch'&&PTR.size===1&&!MZ.moved&&e.type==='pointerup';PTR.delete(e.pointerId);if(PTR.size<2)_pinch=0;MZ.drag=null;
   if(eraToque&&(view==='mapa'||!started)){const agora=performance.now();if(agora-_tapT<350&&Math.hypot(e.clientX-_tapX,e.clientY-_tapY)<30){_tapT=0;abreRegiao(e);}else{_tapT=agora;_tapX=e.clientX;_tapY=e.clientY;}}};
 cv.onpointerup=_ptrFim;cv.onpointercancel=_ptrFim;
@@ -6504,20 +6525,20 @@ function pxState(r){let s=PX.st.get(r.id);if(s)return s;
     if(pxH(i,j,seed+5)<dd){const kind=pxKind(bio,near(x,y,PLACES.mata,120),pxH(i,j,seed+6),pxH(i,j,seed+7));
       s.trees.push({i,j,kind,st:0,t0:0});s.occ[k]=1;}}
   // as 3 casas-base (onde cada grupo mora desde o começo)
-  ['casaA','casaB','casaC'].forEach(id=>{const p=PLACES[id];s.houses.push({i:Math.round(p.x/PXU-.5),j:Math.round(p.y/PXU-.5),lv:0,prog:1,hub:id,at:-99});});
+  // (sem casas-base: no começo não existe construção humana; cada casa nasce de um habitante, em buildOwnHouse)
   s.houses.forEach(h=>pxClaim(s,h));
   // as casas que a população atual já pede (jogo carregado ou região visitada tarde): nascem prontas
   const w0=pxWant(s,r);let guard=0;while(s.houses.length<w0.n&&guard++<400){const h=pxSite(s,r);if(!h)break;h.prog=1;h.at=-99;pxClaim(s,h,true);s.houses.push(h);}
   s.houses.forEach(h=>{h.lv=w0.lv;});
   PX.st.set(r.id,s);return s;}
 // quanto cabe e quanto falta: pessoas por casa, casas desejadas, andares extras quando falta chão
-function pxWant(s,r){const pop=members(r.id).length,per=has('eletricidade')?10:has('vapor')?7:has('escrita')?5:4,want=3+(r.builtHouses||0); // as 3 casas dos fundadores + as que os habitantes decidiram construir (buildOwnHouse)
+function pxWant(s,r){const pop=members(r.id).length,per=has('eletricidade')?10:has('vapor')?7:has('escrita')?5:4,want=(r.builtHouses||0); // só as casas que os habitantes decidiram construir (buildOwnHouse); no começo, nenhuma
   const lim=Math.max(3,Math.floor(s.grass*.3));let boost=0,n=want;if(want>lim){boost=Math.min(2,Math.ceil(want/lim)-1);n=lim;}
   const lv=Math.min(4,(has('eletricidade')?4:has('vapor')?3:has('escrita')?2:has('abrigo')?1:0)+boost);return{n,lv,pop,per,lim,want};}
 function pxClaim(s,h,fell){const i=h.i,j=h.j;if(!pxIn(i,j))return;const k=pxIdx(i,j);if(s.occ[k]===1&&fell)pxCutAt(s,i,j,true);s.occ[k]=2;} // 1 casa = 1 quadrado
 function pxCutAt(s,i,j,forever){const t=s.trees.find(t=>t.i===i&&t.j===j&&t.st===0);if(!t)return false;t.st=1;t.t0=pxT();t.forever=!!forever;PX.fx.push({i,j,t0:performance.now()});if(forever)t.dead=1;return true;}
 // escolhe um terreno livre perto do centro (ou dos grupos): pouca árvore, longe de casa vizinha
-function pxSite(s,r){const ci=s.ci,cj=s.cj;let best=null,bs=1e9;
+function pxSite(s,r,at){const ci=at?at.i:s.ci,cj=at?at.j:s.cj;let best=null,bs=1e9;
   const pl=Object.values(PLACES).filter(p=>!p.home).map(p=>[p.x/PXU-.5,p.y/PXU-.5]);
   for(let pass=0;pass<2&&!best;pass++)for(let j=Math.max(1,cj-30);j<Math.min(PXM-1,cj+31);j++)for(let i=Math.max(1,ci-45);i<Math.min(PXN-1,ci+46);i++){const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]>=2)continue;
     if(pass===0&&!(s.rd[k-1]||s.rd[k+1]||s.rd[k-PXN]||s.rd[k+PXN]))continue;
@@ -6536,7 +6557,7 @@ function pxSync(r,s){const T=pxT();let dt=T-s.T;s.T=T;if(dt<0||dt>3)dt=0;
   // obras em andamento
   for(const h of s.houses){if(h.prog<1)h.prog=Math.min(1,h.prog+dt/.22);else if(h.lv!==w.lv&&!h.hub||h.hub&&h.lv!==Math.min(4,w.lv)){h.lv=w.lv;if(h.prog>=1&&(!h.reb||T-h.reb>.4)){h.prog=.45;h.reb=T;}}}
   const building=s.houses.filter(h=>h.prog<1).length,maxB=Math.max(1,Math.ceil(w.pop/18));
-  if(s.houses.length<w.n&&building<maxB&&T-s.lastBuild>.12&&w.pop>0){const h=pxSite(s,r);if(h){s.lastBuild=T;pxClaim(s,h,true);s.houses.push(h);h.lv=w.lv;}}
+  if(s.houses.length<w.n&&building<maxB&&T-s.lastBuild>.12&&w.pop>0){const ob=(r.obras||[]).shift(),h=pxSite(s,r,ob);if(h){if(ob&&ob.dono!=null)h.dono=ob.dono;s.lastBuild=T;pxClaim(s,h,true);s.houses.push(h);h.lv=w.lv;}}
   // sobrou casa demais (a gente morreu/foi embora): a mais nova vira ruína
   if(s.houses.length>w.n+Math.max(2,Math.ceil(w.n*.3))&&T-s.lastBuild>.4){for(let q=s.houses.length-1;q>=0;q--){const h=s.houses[q];if(!h.hub&&h.prog>=1){s.houses.splice(q,1);s.ruins.push({i:h.i,j:h.j});s.lastBuild=T;break;}}}
   // lenha: a gente com fogo gasta madeira, começando pelas árvores mais perto do centro
@@ -7322,7 +7343,7 @@ function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
   const g=PX.g,pal=BIO_PAL[s.bio]||BIO_PAL.campo;PX.lt.length=0;PX.lit=night;
   // câmera: segue o habitante escolhido
-  const tg=selected&&here(selected)&&selected.x>-1000?selected:null,ti=tg?tg.x/PXU-.5:PXN/2,tj=tg?tg.y/PXU-.5:PXM/2,gx=(ti-tj)*6,gy=(ti+tj)*3;
+  const tg=selected&&here(selected)&&selected.x>-1000?selected:null,ti=tg?tg.x/PXU-.5:PXN/2,tj=tg?tg.y/PXU-.5:PXM/2,gx=PX.fg?PX.fg[0]:(ti-tj)*6,gy=PX.fg?PX.fg[1]:(ti+tj)*3;
   if(!PX.ok){PX.cx=gx;PX.cy=gy;PX.ok=true;}else{PX.cx+=(gx-PX.cx)*.08;PX.cy+=(gy-PX.cy)*.08;}
   // mar (animado)
   const wc=['#3f8fd0','#4a9bd9'];g.fillStyle=wc[0];g.fillRect(0,0,PX.LW,PX.LH);g.fillStyle=wc[1];
@@ -7366,6 +7387,14 @@ function drawPix(t,ar,res){
   s.donos=r.donos||[];
   s.houses.forEach((h,q)=>{const [x,y]=pxP(h.i,h.j);if(!vis(x,y))return;items.push({d:h.i+h.j+.5,f:()=>pxLot(x,y,h,night,q,t,has('fogo')&&h.prog>=1,s,se)});
     if(h.prog>=1){const anchor=h.hub||'casaB';ISO.bld.push({id:anchor,x:(h.i+.5)*PXU,y:(h.j+.5)*PXU,hw:PXU*.55,hd:PXU*.55,px:1});}});
+  // lugares de convivência criados pelos habitantes
+  (r.pontos||[]).forEach(p=>{if(!pxIn(p.i,p.j))return;const k=pxIdx(p.i,p.j);if(s.occ[k]===1)pxCutAt(s,p.i,p.j,true);if(s.occ[k]<2)s.occ[k]=2;const [x,y]=pxP(p.i,p.j);if(!vis(x,y))return;
+    items.push({d:p.i+p.j+.3,f:()=>{const pd='#5e5a54',pl='#8f8a80';
+      if(p.tipo==='praca'){pxR(x-9,y-3,18,7,'#b9ae96');pxR(x-8,y-4,16,1,pl);pxR(x-2,y-4,4,5,'#6f8fa8');pxR(x-1,y-6,2,2,'#bfe0f0');pxR(x-8,y,3,2,'#8a5e34');pxR(x+5,y,3,2,'#8a5e34');}
+      else{pxR(x-6,y-2,12,5,'#a8926a');for(let q=0;q<8;q++){const a=q/8*6.283;pxR(x+Math.round(Math.cos(a)*8)-1,y+Math.round(Math.sin(a)*4)-1,3,2,q&1?pd:pl);}
+        pxR(x-6,y+3,3,2,'#8a5e34');pxR(x+4,y+3,3,2,'#8a5e34');
+        if(p.tipo==='fogueira'||has('fogo')){pxR(x-3,y-1,6,2,'#6b4724');const f=Math.sin(t/90)>0?1:0;pxR(x-2,y-5-f,4,4+f,'#ff7a2a');pxR(x-1,y-6-f,2,3,'#ffd34a');}
+        else pxR(x-2,y-1,4,2,'#6f6a62');}}});});
   // cerca/muro
   if(s.ring){const stone=has('livros');s.ring.forEach(([i,j,q])=>{const [x,y]=pxP(i,j);if(!vis(x,y))return;items.push({d:i+j+.1,f:()=>pxFence(x,y,stone,s.bio,se,q)});});}
   // lugares (centro, campo, colina…)
@@ -7452,6 +7481,8 @@ addEventListener('keydown',e=>{const t=e.target,tag=t&&t.tagName;if(e.ctrlKey||e
   if(e.key===' '||e.code==='Space'){e.preventDefault();document.getElementById('pause').click();}
   else if(e.key>='1'&&e.key<='5'){const b=document.querySelectorAll('[data-speed]')[+e.key-1];if(b)b.click();}
   else if(e.key==='m'||e.key==='M'){if(started)setView(view==='mapa'?'cidade':'mapa');}
+  else if((e.key==='c'||e.key==='C')&&started&&view==='cidade')camLivre();
+  else if(started&&view==='cidade'&&'ArrowLeft ArrowRight ArrowUp ArrowDown a A d D w W s S'.split(' ').includes(e.key)){e.preventDefault();const v=22/PX.S*2,k=e.key.toLowerCase();camMove(k==='arrowleft'||k==='a'?-v:k==='arrowright'||k==='d'?v:0,k==='arrowup'||k==='w'?-v/2:k==='arrowdown'||k==='s'?v/2:0);}
   else if(e.key==='Escape'){isoIn=null;livroFecha();mundosToggle(false);}});
 document.getElementById('reset').onclick=()=>{if(started&&!confirm('Gerar um mundo novo? A partida atual será perdida (salve antes se quiser guardar).'))return;init();renderInfo();setView(view);};
 document.getElementById('viewMapa').onclick=()=>setView('mapa');
