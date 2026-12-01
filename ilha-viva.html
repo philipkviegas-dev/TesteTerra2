@@ -6385,8 +6385,12 @@ function pxGround(r,s,se){
     else if(t===4)c=hv<.5?'#7cc8ee':'#6bbbe6';
     else{c=((i+j)&1)?pal.g:pal.g2;if(hv>.86)c=pxMix(c,'#000000',.08);if(inv)c=pxMix(c,'#ffffff',.55+hv*.15);else if(out)c=pxMix(c,'#c98a3a',.22);}
     const neigh=[[i+1,j],[i,j+1]].some(([a,b])=>!pxIn(a,b)||s.ty[pxIdx(a,b)]===0);
+    if(neigh&&t===2)dia(x,y,'#6e4e30',3);
     if(neigh)dia(x,y,t===1?'#c9b57a':t===3?'#6f6a62':'#5f8a3f',2);
     dia(x,y,c,0);
+    if(neigh&&t===1){dia(x,y,'rgba(140,108,60,.38)',0);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x-3,y+1,2,1);} // areia molhada
+    if(neigh&&t===2){g.fillStyle='#8a6a44';g.fillRect(x-4,y+3,2,1);g.fillRect(x+1,y+4,3,1);g.fillStyle='#4f7a34';g.fillRect(x-5+((hv*40)|0)%8,y+2,2,1);} // barranco com raízes e franja de grama
+    if(neigh&&(t===1||t===3)&&hv>.74){const rx=x-3+((hv*61)|0)%7,ry=y-1+((hv*37)|0)%3;g.fillStyle='#5f5a54';g.fillRect(rx,ry+1,4,2);g.fillStyle='#8f8a82';g.fillRect(rx,ry,3,1);g.fillStyle='#bdb8ae';g.fillRect(rx,ry,1,1);g.fillStyle='rgba(20,50,90,.25)';g.fillRect(rx+1,ry+3,4,1);} // pedras na beira
     if(t===2&&hv>.7&&!inv){g.fillStyle=pxMix(c,'#000000',.2);g.fillRect(x-2+((hv*50)|0)%5,y-1+((hv*30)|0)%3,1,1);}
     if(t===2&&hv>.3&&hv<.46&&!pth.has(i+','+j)){const tx=x-3+((hv*97)|0)%6,ty=y-1+((hv*53)|0)%3;g.fillStyle=inv?'#dfe8ee':pxMix(c,'#ffffff',.22);g.fillRect(tx,ty,1,2);g.fillRect(tx+2,ty,1,2);g.fillStyle=inv?'#c5d2dc':pxMix(c,'#000000',.18);g.fillRect(tx+1,ty+1,1,1);}
     if(t===2&&hv<.08&&!inv){g.fillStyle=['#ff8fb1','#fff27a','#ffffff'][((hv*100)|0)%3];g.fillRect(x+1,y,1,1);}
