@@ -6406,8 +6406,32 @@ function pxObras(s){
     if(best&&bs>-.5)s.occ[pxIdx(best.i,best.j)]=6;return best&&bs>-.5?best:null;};
   const bio=s.bio;
   if(['campo','colina','savana','deserto','praia'].includes(bio)){const q=spot(8,t=>t===2||t===1,130);if(q)L.push({kind:'moinho',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+131)});}
+  if(['montanha','colina','tundra','neve','deserto'].includes(bio)){const q=spot(7,t=>t===2||t===3,140);if(q)L.push({kind:'mina',i:q.i,j:q.j,v:pxH(q.i,q.j,s.seed+141)});}
   return L;}
-function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);else if(ob.kind==='moinho')pxMoinhoVento(x,y,ob.v,t,night,se,s.bio);}
+function pxObraDraw(ob,x,y,t,night,se,s){if(ob.kind==='doca')pxDoca(x,y,ob.ax,ob.n,ob.v,t,night,se);else if(ob.kind==='moinho')pxMoinhoVento(x,y,ob.v,t,night,se,s.bio);else if(ob.kind==='mina')pxMina(x,y,ob.v,t,night,se,s.bio);}
+// mina: boca em arco escorada de madeira na encosta, trilhos com vagoneta, monte de minerio e torre de elevacao
+function pxMina(bx,by,v,t,night,se,bio){
+  const frio=se==='Inverno'||bio==='neve'||bio==='tundra',deser=bio==='deserto',L=deser?'#d9b88a':'#a8a39a',M=deser?'#b98f5f':'#8e8a82',D=deser?'#8c6a42':'#6a665f';
+  pxR(bx-15,by-1,30,4,'rgba(0,0,0,.2)');
+  // encosta
+  const H=16;for(let k=0;k<H;k++){const w=Math.round(8+k*1.35),hw=w>>1,y=by-H+1+k;pxR(bx-hw-2,y,hw,1,k%5===4?M:L);pxR(bx-2,y,w-hw,1,k%5===4?D:M);}
+  if(frio){pxR(bx-5,by-H,8,1,'#ffffff');pxR(bx-7,by-H+1,12,1,'#eaf2f6');pxR(bx-9,by-H+2,6,1,'#dce8ee');}
+  else{pxR(bx-4,by-H,6,1,'#5fa04a');pxR(bx-6,by-H+1,10,1,'#4f8a3a');pxR(bx+3,by-H+2,3,1,'#3f7a35');}
+  // boca escorada
+  pxR(bx-6,by-10,10,10,'#5a3d22');pxR(bx-5,by-9,8,9,'#14110f');pxR(bx-4,by-10,6,1,'#7a5530');pxR(bx-5,by-11,8,1,'#5a3d22');
+  pxR(bx-3,by-5,4,5,'#0a0807');
+  const f=Math.floor(t/140+v*9)%3,lx=bx+3;pxR(lx,by-10,1,2,'#3b2f2a');pxR(lx,by-8,1,1,f?'#ffcf5a':'#ff9a2a');
+  if(night){pxR(lx-2,by-9,5,3,'rgba(255,190,80,.25)');pxR(bx-3,by-4,3,2,'rgba(255,190,80,.22)');}
+  // trilhos para fora e vagoneta
+  for(let q=0;q<5;q++){const x=bx-1+q*3,y=by+1+Math.round(q*1.5);pxR(x,y,2,1,'#4a4a50');pxR(x+1,y+1,1,1,'#6b4724');}
+  const cx=bx+8,cy=by+4;pxR(cx-3,cy-3,7,3,'#6a5a4a');pxR(cx-3,cy-4,7,1,'#8a7a68');pxR(cx-2,cy-5,5,1,deser?'#e8c070':'#4a8ad0');pxR(cx-2,cy,2,1,'#2a2a2e');pxR(cx+1,cy,2,1,'#2a2a2e');
+  // monte de minerio
+  pxTri(bx-13,by-5,9,5,'#6a6a72','#4a4a52');pxR(bx-14,by-4,1,1,'#ffd060');pxR(bx-12,by-3,1,1,'#7fd0ff');pxR(bx-11,by-2,1,1,'#ffd060');
+  // torre de elevacao
+  const tx=bx+13;pxR(tx-1,by-14,1,14,'#5a3d22');pxR(tx+3,by-14,1,14,'#4a3320');pxR(tx-1,by-14,5,1,'#7a5530');pxLine(tx,by-2,tx+3,by-12,'#6b4a2a');pxLine(tx+3,by-2,tx,by-12,'#6b4a2a');
+  const a=t/300+v*6;pxR(tx+1,by-17,2,2,'#3b2f2a');for(let k=0;k<4;k++){const aa=a+k*Math.PI/2;pxR(tx+1.5+Math.cos(aa)*2.5,by-16.5+Math.sin(aa)*2.5,1,1,'#9a958c');}
+  pxR(tx+1,by-15,1,1,'#3b2f2a');
+  if(frio)pxR(tx-1,by-15,5,1,'#ffffff');}
 // moinho de vento: torre troncoconica de pedra com capuz de palha e quatro velas giratorias
 function pxMoinhoVento(bx,by,v,t,night,se,bio){
   const frio=se==='Inverno',pal=bio==='deserto'||bio==='praia'?['#e8d6a8','#c9b283','#a3905f']:(v>.5?['#d8d2c4','#b4aea0','#8e887c']:['#c9644a','#a24a36','#7f3a2a']);
