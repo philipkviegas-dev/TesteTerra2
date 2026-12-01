@@ -134,6 +134,18 @@ A_ = {
  'estadio': ['um estádio','um campo de futebol','uma quadra de esportes','uma pista de corrida','um ginásio','um campo de treino para atletas','um estádio para os jogos','um lugar para competições esportivas','uma pista de atletismo','um campo para os torneios','uma quadra de basquete','uma piscina para competições'],
  'ferraria': ['uma ferraria','uma forja','uma oficina de ferreiro','um lugar para forjar armas e ferramentas','um forno de fundição','uma forja com bigorna e fole','uma oficina de metal','um ateliê de ferreiro','uma fundição'],
  'quartel': ['um quartel','um arsenal','uma caserna','uma armaria','uma casa de armas','um campo de treinamento militar','um depósito de armas','um quartel para os soldados','um lugar para guardar as armas do exército','um forte de treinamento para a guarda'],
+ 'barraca': ['uma barraca de feira','uma banca no mercado','uma barraquinha de venda','uma tenda de comércio','uma banca para vender frutas','uma barraca na praça','um quiosque de feira','uma banca de rua','uma barraca para vender peixe','uma tenda de feirante'],
+ 'iglu': ['um iglu','uma casa de gelo','uma cabana de neve','um abrigo de blocos de gelo','uma casa de neve compactada','uma toca de gelo para morar','um iglu para o inverno','uma casinha de gelo','um abrigo de neve'],
+ 'palafita': ['uma palafita','uma casa sobre a água','uma casa sobre estacas','uma cabana em cima do rio','uma casa suspensa na beira do mar','uma moradia sobre pilares na água','uma casa de madeira sobre o lago','uma palafita na praia','uma casa elevada sobre a maré'],
+ 'taverna': ['uma taverna','um bar','uma casa de bebidas','um boteco','uma estalagem para beber','um pub','um lugar para beber e conversar','uma taberna','um bar para os viajantes','uma casa de cerveja e música'],
+ 'padaria': ['uma padaria','um forno de pão','uma casa de pães','uma confeitaria','um lugar para assar pão','uma padaria para o povo','uma loja de pães e bolos','um forno comunitário de pão','uma padaria com forno a lenha'],
+ 'pousada': ['uma pousada','um hotel','uma hospedaria','um albergue','um lugar para hospedar viajantes','uma casa de hóspedes','uma hospedagem para quem chega','uma pousada com quartos','um hotel para forasteiros'],
+ 'cemiterio': ['um cemitério','um campo santo','um lugar para enterrar os mortos','um jazigo','um cemitério com túmulos','um terreno para sepultar os falecidos','um cemitério para os antepassados','um memorial dos mortos','um sepulcro coletivo'],
+ 'parque': ['um parque','uma praça com árvores','um jardim público','uma praça com fonte','um bosque para passear','um parque com bancos e lago','uma área verde para a cidade','um jardim para as famílias','uma praça arborizada'],
+ 'prefeitura': ['uma prefeitura','uma casa do governo','um paço municipal','um prédio da administração','uma sede do governo da cidade','um conselho municipal','uma câmara da cidade','uma prefeitura com torre de relógio','um prédio para administrar o povoado'],
+ 'teatro': ['um teatro','uma casa de espetáculos','um palco para peças','um teatro para as artes','uma casa de ópera','um auditório para apresentações','um palco coberto para atores','um teatro para encenar histórias','um anfiteatro coberto'],
+ 'estacao': ['uma estação de trem','uma estação ferroviária','uma plataforma de embarque','uma estação para os trens','um terminal de trens','uma estação com relógio','uma parada de locomotiva','uma estação para passageiros','uma gare'],
+ 'mansao': ['uma mansão','um casarão','um palacete','uma casa de rico','uma mansão com jardim','um solar da família nobre','uma residência luxuosa','uma casa enorme para a elite','um casarão com colunas'],
 }
 def arq_frases(base, n):
     out = {}; tent = 0
