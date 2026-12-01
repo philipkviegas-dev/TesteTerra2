@@ -6490,6 +6490,24 @@ const PX_CLIMA={campo:{w:['#f0e2c0','#d4c39a'],r:['#d96a4c','#3f6fa8','#8a5a3c',
 PX_CLIMA.tundra=PX_CLIMA.neve;PX_CLIMA.colina=PX_CLIMA.campo;
 const PX_TOLDO=[['#d62b26','#f2ead6'],['#3f6fa8','#f2ead6'],['#2f9a5a','#f2ead6'],['#e8c85a','#d96a4c']];
 // um lote: h={i,j,lv,prog,z:'res'|'com'|'ind'}. Andares pelo nível (época + aperto) e distância do centro; cores pelo clima e pela classe.
+// ---- praça com chafariz e bancos / jardim ----
+function pxPraca(x,y,fo,i,t,night){
+  const bench=(bx,by,dir)=>{pxR(bx-3,by-1,7,1,'#6b4724');pxR(bx-3,by-2,7,1,'#a9794a');pxR(bx-3,by,1,1,'#4f3418');pxR(bx+3,by,1,1,'#4f3418');};
+  if(fo){
+    pxR(x-8,y-3,16,6,'#7fbf5a');pxR(x-7,y-4,14,1,'#8fcf66');pxR(x-6,y-3,12,5,'#d9d0b8');pxR(x-5,y-4,10,1,'#e8e0c8');pxR(x-6,y+1,12,1,'#b9ae92');
+    for(let k=0;k<4;k++)pxR(x-5+k*3,y-1+(k&1)*2,1,1,'#cbbf9f');
+    pxR(x-4,y-3,8,4,'#9aa0a8');pxR(x-3,y-4,6,1,'#c9ced4');pxR(x-3,y-3,6,2,'#7cc4e8');
+    const a=((t/260)|0)%2;pxR(x-2+a,y-3,2,1,'#bfe8f8');pxR(x+1-a,y-2,2,1,'#a8dcf2');
+    pxR(x-1,y-8,2,5,'#cfd3d8');pxR(x,y-8,1,5,'#b4b8c0');pxR(x-3,y-7,7,1,'#b4b8c0');pxR(x-2,y-6,5,1,'#7cc4e8');
+    const d=((t/120)|0)%4;pxR(x,y-11+(d>>1),1,2,'#e9f6fc');pxR(x-2+(d&1),y-9+(d&1),1,1,'#e9f6fc');pxR(x+2-(d&1),y-9+(d&1),1,1,'#e9f6fc');pxR(x-3,y-6,1,1,'#cfe9f5');pxR(x+3,y-6,1,1,'#cfe9f5');
+    pxR(x-1,y-12,3,1,'#cfe9f5');bench(x-9,y+1);bench(x+9,y+1);
+    if(night){pxR(x-1,y-13,3,1,'#ffd96a');}
+  }else{
+    pxR(x-6,y-2,12,4,'#7fbf5a');pxR(x-5,y-3,10,1,'#8fcf66');pxR(x-2,y-1,4,2,'#cbbf9f');
+    for(let f=0;f<5;f++)pxR(x-5+f*2,y-1+(f&1),1,1,['#ff8fb1','#ffd34a','#fff','#c58aff','#ff6a4a'][f]);
+    pxR(x+3,y-5,1,4,'#6b4724');pxR(x+1,y-9,5,5,'#4f9a3c');pxR(x+2,y-10,3,1,'#6bb84a');pxR(x+1,y-6,2,1,'#3f7f2e');bench(x-3,y+1);
+  }
+}
 function pxLot(bx,by,h,night,q,t,fumo,s,se){
   const z=h.z||'res';
   if(h.prog<1||(z==='res'&&h.lv===0)){pxHouseSpr(bx,by,Math.max(h.lv,z==='res'?0:1),h.prog,night,q,t,fumo);return;}
@@ -6604,7 +6622,7 @@ function drawPix(t,ar,res){
   // praças e jardins nos quarteirões que ficaram vazios
   if(has('escrita')&&s.rb>=2){for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){const i=s.ci+5*a+2,j=s.cj+5*b+3;if(!pxIn(i,j)||pxH(i,j,s.seed+77)>.4)continue;const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]!==0)continue;
     const nr=Math.max(1,Math.ceil(Math.max(Math.abs(i-s.ci)/1.5,Math.abs(j-s.cj))/5));if(nr>s.rb)continue;const [x,y]=pxP(i,j);if(!vis(x,y))continue;const fo=pxH(i,j,s.seed+78)<.5;
-    items.push({d:i+j+.3,f:()=>{pxR(x-6,y-2,12,4,'#7fbf5a');pxR(x-5,y-3,10,1,'#8fcf66');if(fo){pxR(x-3,y-2,6,3,'#7cc4e8');pxR(x-2,y-3,4,1,'#bfe8f8');pxR(x,y-7,1,5,'#cfe9f5');pxR(x-1,y-8,3,1,'#e9f6fc');}else{pxR(x-4,y-3,3,1,'#8a5a3c');pxR(x+2,y-2,3,1,'#8a5a3c');for(let f=0;f<5;f++)pxR(x-5+f*2,y-1+(f&1),1,1,['#ff8fb1','#ffd34a','#fff','#c58aff','#ff6a4a'][f]);}}});}}
+    items.push({d:i+j+.3,f:()=>pxPraca(x,y,fo,i,t,night)});}}
   // postes de luz nos cruzamentos (acendem de noite)
   if(pxTier()>=1&&s.rb>=1){for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){const i=s.ci+5*a,j=s.cj+5*b;if(!pxIn(i,j))continue;const rg=s.rd[pxIdx(i,j)];if(!rg||rg>s.rb)continue;const [x,y]=pxP(i+.4,j+.4);if(!vis(x,y))continue;
     items.push({d:i+j+.45,f:()=>pxPoste(x,y,pxTier(),night,t,i)});
