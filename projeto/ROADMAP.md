@@ -4,6 +4,7 @@
 - (Resolvida) Rodadas do agente de construções: automáticas na nuvem, de hora em hora, haiku; ver AGENTE_CONSTRUCOES.md.
 
 ## Próximo
+- Calendário: idade/eras contam ciclos (`day`) e não anos de 365 dias; decidir se vale rotular idades como "ciclos de vida" ou reescalar a vida.
 - Ensinar o Arquiteto (retreino) a reconhecer vigia/farol, enfermaria e cisterna.
 - O farol só dá alerta de desastre: falta um sistema de naufrágio para ele ter função de navegação.
 - Moradia: casa alugada (`n.lar`) ainda dorme no acampamento (o imóvel não tem posição no desenho). Mostrar na ficha se a pessoa dorme ao relento/casa lotada.
