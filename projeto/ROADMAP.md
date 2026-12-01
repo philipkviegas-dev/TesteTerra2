@@ -6,7 +6,7 @@
 ## Próximo
 - Ensinar o Arquiteto (retreino) a reconhecer vigia/farol, enfermaria e cisterna.
 - O farol só dá alerta de desastre: falta um sistema de naufrágio para ele ter função de navegação.
-- Moradia: limite de moradores por casa; casa alugada (`n.lar`) ainda dorme no acampamento (o imóvel não tem posição no desenho).
+- Moradia: casa alugada (`n.lar`) ainda dorme no acampamento (o imóvel não tem posição no desenho). Mostrar na ficha se a pessoa dorme ao relento/casa lotada.
 - Casas dos fundadores perto do acampamento (opcional).
 - Bug antigo: `world.disc.has is not a function` ao carregar estado antigo antes de `startAt`.
 - Conferir de perto a aparência das tendas e do sono dentro da casa (só validado por dados e erros de console).

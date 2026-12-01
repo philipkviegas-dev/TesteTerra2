@@ -1,6 +1,7 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Moradia e perigo: lotação máxima por tamanho da casa (3/4/6/10/16), quem não cabe dorme ao relento; dormir sem teto dá chance de ataque na noite e de doença (e morte); criança longe dos pais morre mais, e os pais temem, pensam e vão buscá-la.
 - Tempo: calendário real (Dia · Estação · Ano), estações com nomes reais, chuva por blocos de 2 dias, aviso de troca de estação; ritmo da simulação igual (ano = ciclo).
 - Câmera/profundidade: prédios de lugar encaixados no tile (âncora y+2 como as casas), obras largas ordenadas mais à frente (+1,4), lote rural exatamente no tile vizinho (12×6 px).
 - `3cbbf9a` Sono ligado à casa construída: dono/cônjuge/filhos dormem dentro da casa pronta na cidade (`casaDe`); sem casa, no acampamento.

@@ -10,6 +10,7 @@
 ## Começo sem construção humana
 - No início não existe nenhuma construção; os primeiros habitantes decidem como e onde construir moradia e locais de convivência (`buildOwnHouse`, `buildPonto`).
 - Quem não tem casa pronta dorme no acampamento (`centro`), à vista. Quem tem casa pronta (ou a do cônjuge/pais) dorme dentro dela (`casaDe`). `casaA/B/C` não são mais destino de ninguém.
+- Casa tem lotação máxima pelo tamanho (`casaCap`); quem não cabe ou não tem casa dorme ao relento: risco de ataque/doença, menor com fogo, abrigo e defesas, maior no inverno/chuva e para crianças. Criança longe dos pais corre mais risco de morrer; os pais sentem medo e vão buscá-la (`criancaSo`, `filhosSos`).
 - Civilizações pouco desenvolvidas: tendas (3 variações: couro, pele, folhas), depois cabanas (descoberta "abrigo"), casas, sobrados e prédios.
 - Câmera livre na cidade (arrastar, setas/WASD, tecla C, botão Livre).
 

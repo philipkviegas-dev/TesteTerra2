@@ -994,6 +994,8 @@ function scoreDecide(n){
     if(n.meta){if(FAB[n.meta.acao].skill===k){v+=40;why=`quer cumprir a meta: ${n.meta.text}`;}}else if(n.dream&&n.dream.act===k){v+=40;why=`persegue seu sonho: ${n.dream.text}`;}
     const gc=G.find(g=>g.k==='craque'&&g.act===k);if(gc){v+=30;why=why||`quer ficar craque em ${verb(k)}`;}
     if(k==='construir'&&gk('casa')){v+=25;why=why||'quer melhorar a própria casa';}
+    if(k==='construir'&&n._relento){v+=16;why=why||'cansou de dormir ao relento';}
+    if(n.kids&&n.kids.length&&(k==='cacar'||k==='explorar')&&n.kids.some(id=>{const c=byId(id);return c&&c.isChild&&c.region===n.region&&distCentro(c)>0.045;})){v-=14;why=why||'tem filho pequeno longe de casa e não quer se afastar';}
     if(m.luto>.3)v-=12*m.luto;
     if(medo>.35&&(k==='cacar'||k==='explorar')){v-=16*medo*(1-Math.max(0,cor)*.7);why=why||'tem muito a perder e prefere não se arriscar';}
     {const pl=ACTIVITIES[k].place,fx=fearIdx(n,pl||null,pl?null:.45);
@@ -2153,6 +2155,8 @@ function deathRisk(n){
   if(t==='explorar')parts.exploracao=0.003;
   if(n.task==='trabalho'&&r&&r.id==='operario')parts.fabrica=0.0015;
   if(season().name==='Inverno'&&!has('abrigo'))parts.frio=0.0015*(has('fogo')&&!world.fireOut?0.5:1);else if(isNight()&&!has('abrigo'))parts.frio=0.0008*(has('fogo')&&!world.fireOut?0.5:1);
+  if(n._relN>0)parts.relento=0.0015*Math.min(3,n._relN)*(n.isChild?2:1)*(1-abrigoSeg()*.5)*(season().name==='Inverno'?1.6:1);
+  if(n.isChild&&n._soH>0)parts.sozinha=Math.min(.06,0.004*n._soH*(isNight()?1.5:1)*(1-abrigoSeg()*.4)*(has('lanca')?.8:1));
   let mult=1;if(herb)mult*=0.9;if(med)mult*=0.6;if(n.ageDays>=ELDER_AGE&&T(n,'coragem')>0.3)mult*=1.1;
   let total=0;for(const k in parts){parts[k]*=mult;total+=parts[k];}
   return {total,parts};
@@ -2163,6 +2167,7 @@ const CAUSES={
   infancia:()=>R(['de uma doença de criança','de uma febre muito alta']),
   fome:()=>'de fome',ferimento:()=>'por causa dos ferimentos',caca:()=>R(['durante uma caçada','atacado(a) por um bicho na caçada']),
   mar:()=>R(['no mar, durante uma tempestade','quando o barco virou']),exploracao:()=>R(['num acidente enquanto explorava','depois de escorregar num penhasco']),
+  relento:()=>R(['de uma doença pega ao dormir ao relento','atacado(a) por um bicho durante a noite, sem teto','de frio e umidade, dormindo sem teto']),sozinha:()=>R(['perdido(a) longe de casa, sem os pais','atacado(a) por um animal quando vagava sozinho(a)','de frio e fome, longe dos pais']),
   fabrica:()=>'num acidente na fábrica',frio:()=>'de frio, numa noite gelada',
 };
 function rollDeath(n){if(totalPop()<=SURV_FLOOR&&n.ageDays<90)return false;curAI='deuz';try{return rollDeath0(n);}finally{curAI='chronos';}}
@@ -2558,7 +2563,7 @@ function worldHour(h){
   [...NPCS].forEach(n=>{if(!here(n)&&byId(n.id))offscreenHour(n,h);});
   if(h===23)intimacyNight();
   if(h===19)courtship();
-  NPCS.forEach(n=>{n.starving=n.needs.fome<8?(n.starving||0)+1:Math.max(0,(n.starving||0)-2);});if(h===12)[...NPCS].forEach(n=>{if(IDX.has(n.id))rollDeath(n);});
+  NPCS.forEach(n=>{n.starving=n.needs.fome<8?(n.starving||0)+1:Math.max(0,(n.starving||0)-2);});if(h===12)[...NPCS].forEach(n=>{if(IDX.has(n.id))rollDeath(n);});if(h===12)NPCS.forEach(n=>{n._soH=0;n._relN=0;});try{filhosSos();}catch(e){console.error(e);}
   if(day===1&&h===18&&!world.gathered){world.gathered=true;gather();}
   if(day===1&&h===19&&!world.firstTalk){world.firstTalk=true;initialConversation();}
   if(day>1&&day%3===0&&h===18&&world.lastCouncil!==day){world.lastCouncil=day;gather();world.councilPending=true;}
@@ -2589,8 +2594,42 @@ function worldMorning(){
 // =====================================================================
 function duelOf(n){return n.duelWith&&(byId(n.duelWith)||(PXWAR&&PXWAR.g.find(g=>g.id===n.duelWith)))||null;}
 // casa própria (ou da família) já erguida na cidade: é lá que a pessoa dorme; sem casa, dorme no acampamento
-function casaDe(n){try{const st=PX.st&&PX.st.get(n.region);if(!st)return null;const fam=[n.id,n.partner,...(n.parents||[])].filter(x=>x!=null);
+function casaPossivel(n){try{const st=PX.st&&PX.st.get(n.region);if(!st)return null;const fam=[n.id,n.partner,...(n.parents||[])].filter(x=>x!=null);
   let b=null;for(const h of st.houses){if(h.prog<1||h.dono==null||!fam.includes(h.dono))continue;if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}return b;}catch(e){return null;}}
+// lotação máxima pelo tamanho da casa (nível 0 cabana … 4 prédio); o que não cabe dorme ao relento
+const casaCap=h=>[3,4,6,10,16][Math.max(0,Math.min(4,h.lv|0))]+(h.hub?6:0);
+// ao cair da noite: reparte os moradores pelas casas (crianças primeiro, depois os donos) e marca quem dorme sem teto
+const TETO=new WeakMap();let NOITE=0;
+function moradiaNoite(){NOITE++;const occ=new Map(),cand=new Map();let sem=0;
+  const lista=NPCS.filter(n=>n.species!=='inseto'&&!n._dead);
+  lista.forEach(n=>{cand.set(n,casaPossivel(n));TETO.delete(n);});
+  const ord=[...lista.filter(n=>n.isChild),...lista.filter(n=>!n.isChild&&cand.get(n)&&cand.get(n).dono===n.id),...lista.filter(n=>!n.isChild&&cand.get(n)&&cand.get(n).dono!==n.id)];
+  ord.forEach(n=>{const h=cand.get(n);if(!h)return;const o=occ.get(h)||0;if(o<casaCap(h)){occ.set(h,o+1);TETO.set(n,h);}});
+  lista.forEach(n=>{n._tetoD=NOITE;n._relento=!TETO.has(n);n._lotada=!!cand.get(n)&&n._relento;if(n._relento)sem++;});
+  world.semTeto=sem;
+  // casa cheia: o dono pensa em ampliar (a IA vive a falta de espaço)
+  const cheias=[...occ.entries()].filter(([h,o])=>o>=casaCap(h));if(cheias.length&&Math.random()<.5){const d=byId(cheias[0][0].dono);if(d&&!d.isChild)think(d,'A casa está cheia demais; alguns de nós dormem ao relento.','🏚️');}}
+function casaDe(n){return n._tetoD===NOITE?(TETO.get(n)||null):casaPossivel(n);}
+// criança vagando longe dos pais (ou do acampamento) é a que mais morre; os pais temem por ela e vão buscá-la
+function criancaSo(c){if(!c.isChild||c.species==='inseto'||c._dead||c.dead)return false;if(c.task==='dormir'&&TETO.has(c))return false;
+  const pais=(c.parents||[]).map(byId).filter(p=>p&&!p._dead&&!p.dead&&!p.isChild&&p.region===c.region);
+  if(pais.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<170))return false;
+  return distCentro(c)>0.045||(isNight()&&!TETO.has(c));}
+function filhosSos(){NPCS.forEach(c=>{if(!c.isChild||!criancaSo(c))return;
+  c._soH=(c._soH||0)+1;
+  const pais=(c.parents||[]).map(byId).filter(p=>p&&!p._dead&&!p.dead&&!p.isChild&&p.region===c.region);
+  if(!c.hurt&&c.task!=='dormir')setTask(c,'parado','centro','volta correndo para junto dos pais','🥺');
+  pais.forEach(p=>{if(p._medoFilho===day||p.hurt||p.preso)return;p._medoFilho=day;
+    think(p,`${c.name} está sozinho(a) lá fora... preciso trazê-lo(a) de volta!`,'😰');remember(p,`tive medo de ${c.name} ficar sozinho(a) longe de casa`,6,c.id);
+    if(!isNight()||Math.random()<.5){setTask(p,'parado','centro',`indo buscar ${c.name}`,'😰');p.tx=c.x;p.ty=c.y;}});});}
+// ao amanhecer: quem dormiu sem teto pode ser atacado na noite ou adoecer
+function relentoManha(){NPCS.forEach(n=>{if(!n._relento||n.species==='inseto'||n._dead)return;
+  n._relN=(n._relN||0)+1;
+  const crian=n.isChild?2:1,inv=season().name==='Inverno'||chovendo()?1.6:1,seg=1-abrigoSeg()*.6-(world.fireOut?0:has('fogo')?.1:0);
+  const grupo=NPCS.length>1?0.85:1;
+  if(Math.random()<0.03*crian*Math.max(.15,seg)*grupo){hurt(n,3,'foi atacado(a) por um bicho enquanto dormia ao relento');think(n,'Sem um teto, a noite é perigosa. Preciso de uma casa.','🏚️');n._relN+=1;}
+  else if(Math.random()<0.035*crian*inv*(has('medicina')?.5:1)){hurt(n,4,'adoeceu de dormir ao relento');think(n,'Passei a noite no frio e na umidade... estou doente.','🤒');n._relN+=1;}
+  else if(n._lotada&&Math.random()<.2)think(n,'Não coube na casa e dormi no chão, do lado de fora.','🏚️');});}
 function move(n,dt){if(PLACES[n.target]&&PLACES[n.target].home)n.target='centro'; // nunca anda até uma 'casa' sem desenho
   const P=PLACES[n.target];if(!P)return;
   // briga: quem briga anda até o oponente e os dois ficam trocando golpes no lugar
@@ -2613,12 +2652,13 @@ function update(dt){TICK++;if(SWEEP){SWEEP=false;NPCS=NPCS.filter(o=>!o._dead);}
   if(wasNight&&!night){
     world.hasHealer=NPCS.some(o=>roleOf(o)&&roleOf(o).out==='heal');if(day%10===0)pruneRelations();
     SEAS_OV=(day-1)%4;try{chuvaYear();}catch(e){console.error(e);}try{frioYear();}catch(e){console.error(e);}spoilFood();disastersYear();compactWorld();DORM.yearStart();worldMorning();regionMorning();familyYear();beliefMorning();deuzVisibleYear();architectYear();usoYear();try{espAno();}catch(e){console.error(e);}fantasyYear();try{casasYear();}catch(e){console.error(e);}politicsDaily();try{conquistasYear();}catch(e){console.error(e);}try{poligamiaYear();try{ensinoYear();magiaYear();portalYear();inventionYear();maldadeYear();LEARN.year();}catch(e){console.error(e);}try{sentimentosYear();}catch(e){console.error(e);}}catch(e){console.error(e);}if(day%(totalPop()>20000?10:totalPop()>3000?3:1)===0)saveGame(true);if(day%7===0)chronicle();
+    try{relentoManha();}catch(e){console.error(e);}
     [...NPCS].forEach(n=>{if(!byId(n.id))return;n.workedToday=false;morningLife(n);});
     NPCS.forEach(n=>{estoriaCompress(n);morningReflection(n);metaMorning(n);if(!n.cmd)decide(n);});
     if(has('troca'))NPCS.forEach(n=>{if(n.isChild)return;const ks=Object.keys(ITEMS).filter(k=>itemAvail(k)&&!n.items.includes(k));if(ks.length){const k=pickW(ks.map(k=>{let v=10;for(const tr in ITEMS[k].aff)v+=25*ITEMS[k].aff[tr]*T(n,tr);return [k,v];}));n.wants[k]=clamp(n.wants[k]+rnd(6,16));}});
     SEAS_OV=null;
   }
-  if(!wasNight&&night){NPCS.forEach(estoriaDay);NPCS.forEach(n=>setTask(n,'dormir',n.home,'indo dormir','😴'));}
+  if(!wasNight&&night){try{moradiaNoite();}catch(e){console.error(e);}NPCS.forEach(estoriaDay);NPCS.forEach(n=>setTask(n,'dormir',n.home,'indo dormir','😴'));}
   wasNight=night;
   [...hereNPCs()].forEach(n=>{
     const nd=n.needs;
