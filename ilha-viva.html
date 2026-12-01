@@ -6325,6 +6325,28 @@ function pxCachoeira(bx,by,t,gelo){
   for(let y=by-12;y<by-1;y++){const on=((y+a)%4)<2;pxR(bx-2,y,4,1,gelo?(on?'#f2f8fc':'#d8e8f2'):(on?'#e9f7ff':'#7cc8ee'));pxR(bx-3,y,1,1,'#6bbbe6');pxR(bx+2,y,1,1,'#5aa8d6');}
   pxR(bx-5,by-2,10,2,'#e9f7ff');pxR(bx-6,by-1,12,1,'#bfe8f8');if(a&1){pxR(bx-4,by-3,1,1,'#ffffff');pxR(bx+3,by-3,1,1,'#ffffff');}
   for(let k=0;k<3;k++){const q=((t/500)+k*.33)%1;pxR(bx-5+k*4,by-4-Math.round(q*7),1,1,'rgba(240,250,255,'+(.7-q*.6)+')');}}
+// vulcão: cone de rocha escura, cratera brilhante, lava escorrendo e fumaça (de noite brilha mais)
+function pxVulcao(bx,by,t,night,gelo){
+  pxR(bx-17,by-1,34,4,'rgba(0,0,0,.18)');
+  const H=25;for(let k=0;k<H;k++){const w=Math.round(10+k*1.1),hw=Math.round(w*.5),y=by-H+1+k,lo=k>H*.7;
+    pxR(bx-hw,y,hw,1,k%6===5?'#6d5446':(lo?'#8a6a58':'#9a7a66'));pxR(bx,y,w-hw,1,k%6===5?'#3f2e26':(lo?'#5e4538':'#6f5242'));}
+  pxR(bx-5,by-H,10,2,'#4a362b');pxR(bx-4,by-H-1,8,1,'#9a7a66');pxR(bx-3,by-H+1,6,1,night?'#ffb02a':'#ff8a2a');pxR(bx-2,by-H+1,4,1,'#ffe14a');
+  const f=Math.floor(t/200)%3,lv=['#ff7a1a','#ffa02a','#ff6a10'];for(let k=0;k<12;k++){const lx=bx+1+((k*3+1)%5>>1)+(k>6?1:0),on=(k+f)%3;pxR(lx,by-H+2+k,1,1,on?lv[f]:'#c2400a');}
+  pxR(bx-9,by-10,2,2,'#6d5446');pxR(bx+8,by-6,2,2,'#3f2e26');pxR(bx-12,by-5,1,1,'#9a7a66');
+  if(gelo){pxR(bx-5,by-H-1,3,1,'#ffffff');}
+  for(let k=0;k<4;k++){const q=((t/900)+k*.25)%1,sx=bx-1+Math.round(Math.sin(q*5+k)*2+q*4),sy=by-H-3-Math.round(q*14);pxR(sx-1,sy,3+(q>.3?1:0)+(q>.7?1:0),3,'rgba('+(60+k*25)+','+(58+k*24)+','+(58+k*22)+','+(.95-q*.8)+')');}
+  if(night)pxR(bx-4,by-H-2,8,1,'rgba(255,140,40,.35)');}
+// monumentos naturais: um por região, num lugar vazio longe do centro (só visual)
+function pxMonumento(s){
+  if(s.mon!==undefined)return s.mon;s.mon=null;const bio=s.bio,h=pxH(5,9,s.seed+91);
+  const kind={montanha:h<.6?'vulcao':'caverna',deserto:'arco',tundra:h<.5?'geiser':'caverna',neve:h<.5?'geiser':'caverna',floresta:'sagrada',selva:'sagrada',savana:h<.5?'sagrada':'penhasco',praia:'arco',colina:h<.5?'vulcao':'penhasco',campo:h<.5?'penhasco':'sagrada'}[bio]||'penhasco';
+  let best=null,bs=-1;const R=(a,b)=>pxIn(a,b)&&(s.ty[pxIdx(a,b)]===2||s.ty[pxIdx(a,b)]===3);
+  for(let j=4;j<PXM-4;j++)for(let i=4;i<PXN-4;i++){const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]||!R(i+1,j)||!R(i-1,j)||!R(i,j+1)||!R(i,j-1)||!R(i+1,j+1)||!R(i-1,j-1))continue;
+    const d=Math.hypot((i-s.ci)/1.5,j-s.cj);if(d<9)continue;let near=false;for(const id in PLACES){const p=PLACES[id];if(Math.hypot(p.x/PXU-.5-i,p.y/PXU-.5-j)<3.5){near=true;break;}}if(near)continue;
+    const sc=pxH(i,j,s.seed+92)+(kind==='vulcao'||kind==='caverna'?(s.ty[k]===3?.6:0):0);if(sc>bs){bs=sc;best={i,j,kind};}}
+  if(best){s.mon=best;s.occ[pxIdx(best.i,best.j)]=6;}return s.mon;}
+function pxMonDraw(m,x,y,t,night,se,bio){if(m.kind==='vulcao')pxVulcao(x,y+3,t,night,se==='Inverno');else if(m.kind==='geiser')pxGeiser(x,y+2,t);else if(m.kind==='arco')pxArco(x,y+3);else if(m.kind==='caverna')pxCaverna(x,y+3,night);else if(m.kind==='sagrada')pxSagrada(x,y+3,t,night,se);else pxPenhasco(x,y+3,se);}
+function pxGeiser(){}function pxArco(){}function pxCaverna(){}function pxSagrada(){}function pxPenhasco(){}
 function pxPedra(bx,by,hv,nevado){
   const w=4+((hv*7)|0),h=3+((hv*5)&1)+(w>6?1:0);pxR(bx-(w>>1)-1,by-1,w+3,2,'rgba(0,0,0,.18)');
   for(let k=0;k<h;k++){const wk=Math.min(w,w-1+(k>0?1:0)-(k===0?2:0)),hw=wk>>1,y=by-h+k;pxR(bx-hw,y,hw,1,k===0?'#d4d1c9':'#b4b0a7');pxR(bx,y,wk-hw,1,k===h-1?'#6f6b64':'#8a867e');}
@@ -6659,12 +6681,13 @@ function drawPix(t,ar,res){
   // roças
   for(const f of s.fields){items.push({d:f.i+f.j,f:()=>{for(let q=0;q<1;q++){const [x,y]=pxP(f.i+q,f.j);const fl=has('agricultura');g.fillStyle='#8a6a3f';for(let k=0;k<6;k++)g.fillRect(x-[1,3,5,5,3,1][k],y-3+k,[1,3,5,5,3,1][k]*2,1);g.fillStyle=((f.i+f.j)&1)?'#9acb4a':'#b0d65a';g.fillRect(x-3,y-1,6,1);g.fillRect(x-1,y-2,2,1);g.fillRect(x-1,y+1,2,1);}}});}
   // árvores/tocos
-  const vis=(x,y)=>x>-20&&x<PX.LW+20&&y>-20&&y<PX.LH+30;
-  for(const tr of s.trees){const [x,y]=pxP(tr.i,tr.j);if(!vis(x,y))continue;items.push({d:tr.i+tr.j+.2,f:()=>pxTreeSpr(x,y,tr,pal,se,s.bio)});}
+  const vis=(x,y)=>x>-20&&x<PX.LW+20&&y>-20&&y<PX.LH+30,MO=pxMonumento(s);
+  for(const tr of s.trees){const [x,y]=pxP(tr.i,tr.j);if(!vis(x,y))continue;if(MO&&Math.hypot(tr.i-MO.i,(tr.j-MO.j))<2.4)continue;items.push({d:tr.i+tr.j+.2,f:()=>pxTreeSpr(x,y,tr,pal,se,s.bio)});}
   // rochas: picos nos miolos de pedra, pedregulhos nas bordas (derivado do terreno, não precisa salvar)
   if(!s.rocks){s.rocks=[];const R=(a,b)=>pxIn(a,b)&&s.ty[pxIdx(a,b)]===3;for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){if(s.ty[pxIdx(i,j)]!==3||s.occ[pxIdx(i,j)])continue;const hv=pxH(i,j,s.seed+61),inner=R(i+1,j)&&R(i-1,j)&&R(i,j+1)&&R(i,j-1);
       if(inner&&hv<.4)s.rocks.push({i,j,pico:1,hv,h:12+((hv*40)|0)%10,w:22+((hv*90)|0)%10});else if(hv<.45)s.rocks.push({i,j,pico:0,hv});}}
-  {const frio=se==='Inverno'||s.bio==='neve'||s.bio==='tundra'||s.bio==='montanha';for(const rk of s.rocks){const [x,y]=pxP(rk.i,rk.j);if(!vis(x,y))continue;items.push({d:rk.i+rk.j+.3,f:()=>rk.pico?pxPico(x,y+1,rk.h,rk.w,rk.hv,frio||rk.h>18):pxPedra(x+((rk.hv*13|0)%5)-2,y,rk.hv,se==='Inverno')});}}
+  {const frio=se==='Inverno'||s.bio==='neve'||s.bio==='tundra'||s.bio==='montanha';for(const rk of s.rocks){const [x,y]=pxP(rk.i,rk.j);if(!vis(x,y))continue;if(MO&&Math.hypot(rk.i-MO.i,rk.j-MO.j)<3.6)continue;items.push({d:rk.i+rk.j+.3,f:()=>rk.pico?pxPico(x,y+1,rk.h,rk.w,rk.hv,frio||rk.h>18):pxPedra(x+((rk.hv*13|0)%5)-2,y,rk.hv,se==='Inverno')});}}
+  {const mo=MO;if(mo){const [x,y]=pxP(mo.i,mo.j);if(vis(x,y))items.push({d:mo.i+mo.j+.5,f:()=>pxMonDraw(mo,x,y,t,night,se,s.bio)});}}
   // rio: cintilar da água, juncos nas margens e cachoeira na nascente
   if(!s.riv){s.riv=[];s.junc=[];let head=null;for(let j=0;j<PXM;j++)for(let i=0;i<PXN;i++){const tt=s.ty[pxIdx(i,j)];if(tt!==4&&tt!==6)continue;s.riv.push({i,j,hv:pxH(i,j,s.seed+71),lk:tt===6});if(tt===4&&(!head||i<head.i))head={i,j};
       for(const [a,b] of [[i,j-1],[i-1,j],[i+1,j],[i,j+1]])if(pxIn(a,b)&&s.ty[pxIdx(a,b)]===2&&!s.occ[pxIdx(a,b)]&&pxH(a,b,s.seed+72)<.45)s.junc.push({i:a,j:b,hv:pxH(a,b,s.seed+73)});}
