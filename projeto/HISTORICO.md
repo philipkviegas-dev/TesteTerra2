@@ -1,6 +1,7 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Escala dos sprites: todas as obras da cidade em pixels ficam com no mínimo 16 px de altura (habitante adulto tem ~9 px); cabana, casas, paliçada, pomar, iglu, curral, horta, ponte, estrada, salina etc. foram ampliados ou ganharam torre/mastro/espantalho.
 - Calendário honesto: o contador de dias passou a contar ciclos manhã/tarde/noite; ano = 365 dias, estações de ~91 dias, chuva por meio-dia; idade e eras continuam contando ciclos.
 - Crime por pobreza escolhe a vítima conforme a região: média/rica em região com classes; quem tem mais ou os iguais em região pobre.
 - Calibragem pré-moeda: a comida entra no patrimônio como média móvel (`_pf`) e o piso de referência caiu para 4; Gini de ~0,75 para ~0,3–0,55.

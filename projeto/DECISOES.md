@@ -28,5 +28,6 @@
 - O Arquiteto aprende obras novas por retreino (ver ROADMAP).
 
 ## Visual
+- Todo sprite de construção (`PXS.*`) deve ser bem maior que um habitante: altura mínima 16 px (habitante ~9 px). Novos sprites seguem essa regra.
 - Nuvens de tela desligadas na cidade (andavam junto com a câmera).
 - Voltar do mapa para a cidade leva a câmera direto ao alvo (sem efeito de rebobinar).
