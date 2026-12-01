@@ -565,11 +565,11 @@ const T=(n,k)=>n.traits[k]/100;
 
 function initTables(a){for(const k of SKILLS){a.skill[k]=a.skill[k]||0;a.liking[k]=a.liking[k]||0;}for(const k in ITEMS)a.wants[k]=a.wants[k]||0;}
 function makeNPC({name,color,hair,home,sex,age}){
-  const h=PLACES[home],traits={},sens={};for(const k in TRAITS){traits[k]=0;sens[k]=1;}
+  const h=PLACES.centro,traits={},sens={};for(const k in TRAITS){traits[k]=0;sens[k]=1;}
   const n={id:'n'+(uid++),name,color,hair,home,sex,x:h.x+rnd(-30,30),y:h.y+rnd(30,50),tx:null,ty:null,
     needs:{fome:rnd(55,85),energia:rnd(65,90),social:rnd(40,70),diversao:rnd(40,70)},food:0,coins:0,
     traits,sens,labels:{},skill:{},liking:{},rel:{},memories:[],
-    target:home,task:'dormir',action:'acordando',bubble:'😴',bubbleT:0,cool:0,say:null,sayT:0,timer:0,walking:false,
+    target:'centro',task:'dormir',action:'acordando',bubble:'😴',bubbleT:0,cool:0,say:null,sayT:0,timer:0,walking:false,
     role:null,jobLike:{},shifts:{},workedToday:false,missed:0,
     items:[],wants:{},holding:null,envyCool:0,
     isChild:false,ageDays:age||0,life:rnd(58,72),gen:1,parents:[],kids:[],partner:null,crush:null,family:0,expecting:0,coupleDays:0,
@@ -2586,7 +2586,8 @@ function worldMorning(){
 // [S24] MOVIMENTO E LOOP
 // =====================================================================
 function duelOf(n){return n.duelWith&&(byId(n.duelWith)||(PXWAR&&PXWAR.g.find(g=>g.id===n.duelWith)))||null;}
-function move(n,dt){const P=PLACES[n.target];if(!P)return;
+function move(n,dt){if(PLACES[n.target]&&PLACES[n.target].home)n.target='centro'; // nunca anda até uma 'casa' sem desenho
+  const P=PLACES[n.target];if(!P)return;
   // briga: quem briga anda até o oponente e os dois ficam trocando golpes no lugar
   if(n.duelWith){const dw=duelOf(n),nw=performance.now();if(!dw||nw>n.duelEnd||n.duelEnd-nw>20000)n.duelWith=null;else{n.walking=false;return;}}
   if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}
@@ -7015,7 +7016,8 @@ function pxHouseSpr(bx,by,lv,prog,night,seedN,t,fumo){
   const hh=Math.max(1,Math.round(ph*Math.min(1,prog/.8)));
   pxR(bx-6,by-1,13,3,'rgba(0,0,0,.14)');pxR(bx+7,by,5,2,'rgba(0,0,0,.10)');
   if(lv===0){ // tenda de couro/folhas
-    const h=Math.max(2,Math.round(8*Math.min(1,prog/.8)));pxTri(bx,by+2-h,10,h,wallL,wallR);if(prog>.8)pxR(bx-1,by,3,2,'#3b2f2a');}
+    const h=Math.max(2,Math.round(8*Math.min(1,prog/.8)));const tv=(seedN||0)%3,cL=['#d9b95f','#9a7a4a','#7fa04e'][tv],cR=['#b89a45','#7a5c34','#5f8038'][tv];pxTri(bx,by+2-h,10,h,cL,cR);
+    if(prog>.8){pxR(bx-1,by,3,2,'#3b2f2a');pxR(bx,by+2-h-1,1,2,'#6b4724');if(tv===1){pxR(bx-3,by-2,1,1,'#e8e0c8');pxR(bx+3,by-3,1,1,'#e8e0c8');}if(tv===2)pxR(bx-2,by-3,4,1,'#4f6a2a');pxR(bx+6,by+1,2,1,'#6b4724');pxR(bx+7,by,1,1,'#ff9a3a');}}
   else{
     pxsCaixa(bx,by+2,10,hh,wallL,wallR,lv===4);
     if(prog>=.8){const rh=lv===1?5:lv===2?6:lv===3?6:3;
