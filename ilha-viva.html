@@ -6540,6 +6540,14 @@ function pxPoste(x,y,tier,night,t,i){const glow=(a)=>{pxR(x-2,y-3,5,1,'rgba(255,
 // semáforo de avenida: ciclo verde, amarelo, vermelho
 function pxSemaforo(x,y,t,k){const ph=Math.floor(t/1800+k)%4,c=ph<2?'#3ad06a':ph===2?'#ffd34a':'#ff3a3a';
   pxR(x,y-8,1,8,'#33343a');pxR(x-1,y-12,3,5,'#1f2026');pxR(x,y-11,1,1,ph>=3?'#ff3a3a':'#5a2a2a');pxR(x,y-10,1,1,ph===2?'#ffd34a':'#5a4a1a');pxR(x,y-9,1,1,ph<2?'#3ad06a':'#1a4a2a');pxR(x-1,y-1,3,1,'#33343a');}
+// cais de tábuas sobre estacas e barcos que balançam na água (0 veleiro, 1 canoa)
+function pxCais(x,y){for(let k=0;k<4;k++){pxR(x-8+k*3,y-1+((k+1)>>1)*0,3,1,k&1?'#a9794a':'#c58f4f');}pxR(x-9,y,12,1,'#6b4724');for(const dx of [-8,-3,2])pxR(x+dx,y+1,1,3,'#4a3a2a');pxR(x-9,y-2,1,2,'#6b4724');pxR(x+2,y-2,1,2,'#6b4724');}
+function pxBarco(bx,by,t,k){const b=Math.round(Math.sin(t/500+k*2)*1),y=by+b;
+  pxR(bx-6,y+2,12,1,'rgba(255,255,255,.35)');
+  if(k===1){pxR(bx-4,y-1,8,2,'#a9794a');pxR(bx-3,y+1,6,1,'#6b4724');pxR(bx-4,y-2,1,1,'#c58f4f');pxR(bx+3,y-2,1,1,'#c58f4f');return;}
+  pxR(bx-6,y-2,12,2,'#c58f4f');pxR(bx-5,y,10,1,'#8a5e34');pxR(bx-4,y+1,8,1,'#6b4724');pxR(bx-6,y-3,1,1,'#c58f4f');pxR(bx+5,y-3,1,1,'#c58f4f');
+  pxR(bx,y-12,1,10,'#5a4a3a');pxR(bx+1,y-11,5,6,'#f6ecd0');pxR(bx+1,y-11,2,6,'#fff8e4');pxR(bx-4,y-8,4,4,'#e8dcb8');pxR(bx+1,y-6,5,1,'#d9ccaa');
+  const f=Math.floor(t/300)%2;pxR(bx+1,y-13,3,1,'#d62b26');pxR(bx+4,y-13+f,1,1,'#d62b26');}
 const pxPlaceHit=[];
 function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
@@ -6568,7 +6576,7 @@ function drawPix(t,ar,res){
     if(id==='centro'){if(has('fogo')&&!world.fireOut)items.push({d:i+j,f:()=>{pxR(x-3,y-2,6,2,'#6b4724');const f=Math.sin(t/90)>0?1:0;pxR(x-2,y-6-f,4,4+f,'#ff7a2a');pxR(x-1,y-7-f,2,3,'#ffd34a');}});
       if(lv>=5){items.push({d:i+j+1,f:()=>pxBuilding(x,y+4,5,id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:36,hd:30});}}
     else if(lv>0&&id!=='campo'&&id!=='rio'){items.push({d:i+j+1,f:()=>pxBuilding(x,y+4,Math.min(lv,4),id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}
-    if(id==='praia'&&has('barcos')&&res.mar!==false){items.push({d:i+j+2,f:()=>{const [bx,by]=pxP(i+3,j-2);pxR(bx-6,by-2,12,3,'#8a5e34');pxR(bx-5,by+1,10,1,'#6b4724');pxR(bx,by-9,1,7,'#5a4a3a');pxR(bx+1,by-9,5,5,'#f3e3bf');}});}
+    if(id==='praia'&&has('barcos')&&res.mar!==false){items.push({d:i+j+2,f:()=>{const [bx,by]=pxP(i+3,j-2);pxCais(bx-11,by+1);pxBarco(bx,by,t,0);const [cx,cy]=pxP(i+5,j-3);pxBarco(cx,cy,t,1);}});}
     if(id==='rio'&&has('moinho')){items.push({d:i+j+1,f:()=>{pxBuilding(x,y+3,2,id,night,t);const a=Math.floor(t/250)%2;pxR(x+6,y-6,1,8,'#8a5e34');pxR(x+3,y-3+a,7,1,'#8a5e34');}});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}}
   // obras do Arquiteto (r.builds): cada uma com seu sprite de pixel art
   {const sites=pxsSites(s,r);for(const id in sites){const [oi,oj]=sites[id],[x,y]=pxP(oi,oj);if(!vis(x,y))continue;items.push({d:oi+oj+.9,f:()=>pxsDraw(id,x,y+3,{night,t,fumo:has('fogo')})});}}
