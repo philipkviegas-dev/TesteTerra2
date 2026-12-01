@@ -578,13 +578,40 @@ function riquezaTick(n){ // todo ano, por habitante adulto
   if(n._pobreDias>=3){ // pobreza crônica: amargura, desconfiança, inveja de quem tem muito
     shape(n,'confianca',-.4,'vive na pobreza');
     if(Math.random()<.3){const ids=RIQ.ricos[n.region];if(ids&&ids.length){const o=byId(R(ids));if(o&&o!==n&&!o._dead){relate(n,o,-3);if(Math.random()<.3){think(n,`${o.name} tem tanto e eu quase nada...`,'😒');remember(n,`a riqueza de ${o.name} me revolta`,5,o.id);}}}}
-    else if(Math.random()<.15)think(n,'A vida é dura... falta tudo.','🥀');}
+    else if(Math.random()<.15)think(n,'A vida é dura... falta tudo.','🥀');
+    try{crimePobreza(n);}catch(e){console.error(e);}}
   if(cl>=3){ // rico: respeito, medo de perder e, se tem bom coração, esmola
     for(const o of members(n.region).slice(0,40))if(o!==n&&Math.random()<.04)relate(o,n,cl>=4?1:.5);
     if(T(n,'bondade')>0&&Math.random()<.2+.2*T(n,'bondade')){const ids=RIQ.pobres[n.region];const p=ids&&ids.length&&byId(R(ids));
       if(p&&p!==n&&!p._dead){const c=custo(1,cl>=4?2:1);if(n[c.res]>=c.amt+(c.res==='food'?2:5)){n[c.res]-=c.amt;p[c.res]=c.res==='food'?Math.min(foodCap(),(p.food||0)+c.amt):(p.coins||0)+c.amt;
         relate(p,n,10);relate(n,p,3);remember(p,`${n.name} me ajudou quando eu mais precisava`,7,n.id);remember(n,`ajudei ${p.name} com ${custoTxt(c)}`,4,p.id);shape(n,'bondade',.8,'deu esmola');
         if(cl>=4||Math.random()<.2)log('',`🤲 ${N(n)} (${CLASSES[cl].n}) ajudou ${N(p)}, que passava necessidade.`,[n.id,p.id]);}}}}}
+// pobreza crônica empurra a crimes patrimoniais; o tipo muda com a época (furto de comida → bolsa/estrada → arrombamento → golpe digital)
+function crimePobreza(n){const e=world.era|0,mo=has('moeda');
+  const p=(.08+.05*Math.min(5,n._pobreDias-3))*(1+.6*Math.max(0,-T(n,'bondade'))+.4*Math.max(0,T(n,'coragem')))*(1-.4*Math.max(0,T(n,'bondade')));
+  if(Math.random()>p)return;
+  const L=members(n.region).filter(o=>o!==n&&!o.isChild&&!o._dead&&classe(o)>=2).sort((a,b)=>patrimonio(b)-patrimonio(a));
+  const v=L.length?L[Math.floor(Math.random()*Math.min(4,L.length))]:null;if(!v)return;
+  const pega=q=>{const res=mo?'coins':'food';const g=Math.max(0,Math.min(q,v[res]||0));if(g<=0)return 0;v[res]-=g;n[res]=res==='food'?Math.min(foodCap(),(n.food||0)+g):(n.coins||0)+g;return g;};
+  let tipo,txt,grave=false,g;
+  if(!mo){tipo='furto';g=pega(2);txt=`furtou comida de ${v.name}, passando fome`;}
+  else if(e<=6){ // moeda até o Renascimento: bolsa na feira, celeiro, estrada
+    if(e>=4&&T(n,'coragem')>.2&&Math.random()<.4){tipo='assalto';grave=true;g=pega(6);txt=`assaltou ${v.name} na estrada`;}
+    else{tipo='furto';g=pega(3);txt=`roubou a bolsa de ${v.name} na feira`;}}
+  else if(e<=8){ // era industrial/moderna: arrombamento, roubo de loja, assalto
+    const k=Math.random();
+    if(k<.4){tipo='arrombamento';g=pega(8);txt=`arrombou a casa de ${v.name} de madrugada`;}
+    else if(k<.7){tipo='roubo';g=pega(5);txt=`roubou ${v.name} em um assalto de rua`;grave=true;}
+    else{tipo='furto';g=pega(4);txt=`furtou uma loja de ${v.name}`;}}
+  else{ // era digital: golpes e fraudes, além de assalto
+    if(Math.random()<.35+.25*Math.max(0,T(n,'curiosidade'))){tipo='golpe';g=pega(10);txt=`aplicou um golpe digital em ${v.name}`;}
+    else if(Math.random()<.5){tipo='fraude';g=pega(7);txt=`fraudou a conta de ${v.name}`;}
+    else{tipo='assalto';g=pega(6);grave=true;txt=`assaltou ${v.name} à mão armada`;}}
+  if(!g)return;
+  world.gasto=world.gasto||0;n._furtos=(n._furtos||0)+1;
+  think(n,R(['Não tive escolha... ou tive?','Era isso ou passar fome.','Se ninguém me ajuda, eu me viro.']),'😶');
+  remember(n,`${txt} (${g} ${mo?moedaSym():'🍖'})`,6,v.id);
+  crime(n,tipo,v,txt,grave,{ordem:1});}
 // quanto cada coisa custa hoje (para o Livro)
 function tabelaCustos(){const T_=[['casa própria','casa'],['mais uma casa','casaMais'],['lugar de convivência','ponto'],['tratamento (cura)','cura'],['aula','aula']];return T_.map(([n,k])=>[n,custoTxt(custo(k))]);}
 // obra coletiva (Arquiteto): o povo da região ativa financia; sem dinheiro a obra anda devagar

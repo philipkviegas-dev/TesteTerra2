@@ -1,6 +1,7 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Pobreza leva a crimes patrimoniais por época (`crimePobreza`).
 - Custo e riqueza [S60]: custo em comida (pré-moeda) ou moedas; casa/ponto/obras pagos; classes sociais, Gini, pobreza crônica (risco de morte, furto), ficha e aba "Riqueza e custos" no Livro.
 - Lotação corrigida: primitivo = casa coletiva apertada; com propriedade, só dono e convidados dormem na casa, e prédios modernos comportam centenas (até 400).
 - Moradia e perigo: lotação máxima por tamanho da casa (3/4/6/10/16), quem não cabe dorme ao relento; dormir sem teto dá chance de ataque na noite e de doença (e morte); criança longe dos pais morre mais, e os pais temem, pensam e vão buscá-la.
