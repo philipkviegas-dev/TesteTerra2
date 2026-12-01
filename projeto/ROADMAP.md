@@ -1,7 +1,7 @@
 # Roadmap e pendências
 
 ## Perguntas em aberto
-- As rodadas do agente de construções rodam sozinhas em horário agendado ou só quando o Philip pedir? (sem resposta)
+- (Resolvida) Rodadas do agente de construções: automáticas na nuvem, de hora em hora, haiku; ver AGENTE_CONSTRUCOES.md.
 
 ## Próximo
 - Ensinar o Arquiteto (retreino) a reconhecer vigia/farol, enfermaria e cisterna.

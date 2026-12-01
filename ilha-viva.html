@@ -7473,7 +7473,7 @@ function pxLot(bx,by,h,night,q,t,fumo,s,se){
       if(tp.agropec)pxsImov(bx,by,'agropec',night,t,q);else if(tp.fazenda)pxsImov(bx,by,'fazenda',night,t,q);else if(tp.pasto)pxsImov(bx,by,'pasto',night,t,q);}}}
 // terras do dono ao lado da casa: fazenda (lavoura cercada), pasto (cerca e gado) e agropecuária (celeiro + silo)
 function pxsImov(bx,by,tipo,night,t,q){
-  const x=bx+11,y=by+4;
+  const x=bx+12,y=by+6; // exatamente o tile vizinho (i+2): 12 px, 6 px
   const dia=(c1,c2)=>{for(let k=0;k<5;k++){const w=[2,4,6,4,2][k];pxR(x-w,y-2+k,w*2,1,k&1?c1:c2);}};
   if(tipo==='fazenda'){dia('#7a5a32','#8a6a3f');for(let k=0;k<3;k++){pxR(x-4+k*2,y-1+(k&1),1,1,'#7fcf4a');pxR(x-2+k*2,y+(k&1),1,1,'#b0d65a');}
     pxR(x-7,y-1,1,2,'#6b4724');pxR(x+6,y-1,1,2,'#6b4724');pxR(x-1,y+3,1,1,'#6b4724');return;}
@@ -7669,14 +7669,14 @@ function drawPix(t,ar,res){
   // cerca/muro
   if(s.ring){const stone=has('livros');s.ring.forEach(([i,j,q])=>{const [x,y]=pxP(i,j);if(!vis(x,y))return;items.push({d:i+j+.1,f:()=>pxFence(x,y,stone,s.bio,se,q)});});}
   // lugares (centro, campo, colina…)
-  for(const id in PLACES){const p=PLACES[id],lv=isoLevel(id);if(p.home)continue;const i=p.x/PXU-.5,j=p.y/PXU-.5,[x,y]=pxP(i,j);
+  for(const id in PLACES){const p=PLACES[id],lv=isoLevel(id);if(p.home)continue;const i=p.x/PXU-.5,j=p.y/PXU-.5,[x,y]=pxP(i,j),ri=Math.round(i),rj=Math.round(j),[gx,gy]=pxP(ri,rj); // prédios: encaixados no losango do tile
     if(id==='centro'){if(has('fogo')&&!world.fireOut)items.push({d:i+j,f:()=>{pxR(x-3,y-2,6,2,'#6b4724');const f=Math.sin(t/90)>0?1:0;pxR(x-2,y-6-f,4,4+f,'#ff7a2a');pxR(x-1,y-7-f,2,3,'#ffd34a');}});
-      if(lv>=5){items.push({d:i+j+1,f:()=>pxBuilding(x,y+4,5,id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:36,hd:30});}}
-    else if(lv>0&&id!=='campo'&&id!=='rio'){items.push({d:i+j+1,f:()=>pxBuilding(x,y+4,Math.min(lv,4),id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}
+      if(lv>=5){items.push({d:ri+rj+1.5,f:()=>pxBuilding(gx,gy+2,5,id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:36,hd:30});}}
+    else if(lv>0&&id!=='campo'&&id!=='rio'){items.push({d:ri+rj+1.5,f:()=>pxBuilding(gx,gy+2,Math.min(lv,4),id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}
     if(id==='praia'&&has('barcos')&&res.mar!==false){items.push({d:i+j+2,f:()=>{const [bx,by]=pxP(i+3,j-2);pxCais(bx-11,by+1);pxBarco(bx,by,t,0);const [cx,cy]=pxP(i+5,j-3);pxBarco(cx,cy,t,1);}});}
-    if(id==='rio'&&has('moinho')){items.push({d:i+j+1,f:()=>{pxBuilding(x,y+3,2,id,night,t);const a=Math.floor(t/250)%2;pxR(x+6,y-6,1,8,'#8a5e34');pxR(x+3,y-3+a,7,1,'#8a5e34');}});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}}
+    if(id==='rio'&&has('moinho')){items.push({d:ri+rj+1.5,f:()=>{pxBuilding(gx,gy+2,2,id,night,t);const a=Math.floor(t/250)%2;pxR(gx+6,gy-7,1,8,'#8a5e34');pxR(gx+3,gy-4+a,7,1,'#8a5e34');}});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}}
   // obras do Arquiteto (r.builds): cada uma com seu sprite de pixel art
-  {const sites=pxsSites(s,r);for(const id in sites){const [oi,oj]=sites[id],[x,y]=pxP(oi,oj);if(!vis(x,y))continue;items.push({d:oi+oj+.9,f:()=>pxsDraw(id,x,y+3,{night,t,fumo:has('fogo'),bio:s.bio,era:world.era,dono:!!(r.espDono&&r.espDono[id]),n:r.builds[id]})});}}
+  {const sites=pxsSites(s,r);for(const id in sites){const [oi,oj]=sites[id],[x,y]=pxP(oi,oj);if(!vis(x,y))continue;items.push({d:oi+oj+1.4,f:()=>pxsDraw(id,x,y+3,{night,t,fumo:has('fogo'),bio:s.bio,era:world.era,dono:!!(r.espDono&&r.espDono[id]),n:r.builds[id]})});}}
   // praças e jardins nos quarteirões que ficaram vazios
   if(has('escrita')&&s.rb>=2){for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){const i=s.ci+5*a+2,j=s.cj+5*b+3;if(!pxIn(i,j)||pxH(i,j,s.seed+77)>.4)continue;const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]!==0)continue;
     const nr=Math.max(1,Math.ceil(Math.max(Math.abs(i-s.ci)/1.5,Math.abs(j-s.cj))/5));if(nr>s.rb)continue;const [x,y]=pxP(i,j);if(!vis(x,y))continue;const fo=pxH(i,j,s.seed+78)<.5;

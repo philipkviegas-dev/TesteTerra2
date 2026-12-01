@@ -1,6 +1,7 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Câmera/profundidade: prédios de lugar encaixados no tile (âncora y+2 como as casas), obras largas ordenadas mais à frente (+1,4), lote rural exatamente no tile vizinho (12×6 px).
 - `3cbbf9a` Sono ligado à casa construída: dono/cônjuge/filhos dormem dentro da casa pronta na cidade (`casaDe`); sem casa, no acampamento.
 - `57c671b` Fim da "casa invisível": alvo de movimento e nascimento passam a ser o acampamento; tendas com 3 variações.
 - `4fd3fca` Vigia/farol, enfermaria e cisterna (agente de construções): obras, usos (vigiar, tratar, abastecer), sprites por era, alerta de desastre, doença e seca no Livro.
