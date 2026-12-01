@@ -175,7 +175,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
   <script>document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='menuBtn'&&!b.closest('.keep')&&!b.closest('.deuzbox'))setTimeout(()=>document.querySelector('header').classList.remove('open'),150);});</script>
   <span class="hg keep" data-t="Tempo"><button id="pause" title="Pausar ou retomar o tempo">⏸ Pausar</button>
   <button title="Velocidade normal" data-speed="1" class="on">1×</button><button title="Velocidade 3× (1 dia = 1 ano)" data-speed="3">3×</button><button title="Velocidade 8× (1 dia = 1 ano)" data-speed="8">8×</button><button title="Velocidade 20× (1 dia = 1 ano)" data-speed="20">20×</button><button title="Velocidade 50× (1 dia = 1 ano)" data-speed="50">50×</button></span>
-  <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewRegiao">🔍 Região</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button></span>
+  <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button></span>
   <span class="hg" data-t="Camadas"><button class="on" id="lyFac" title="Mostrar/ocultar as cores dos países" onclick="toggleLayer('fac')">🏳️</button><button class="on" id="lyWar" title="Mostrar/ocultar guerras e catástrofes" onclick="toggleLayer('war')">⚔️</button><button class="on" id="lyNom" title="Mostrar/ocultar os nomes" onclick="toggleLayer('nom')">🔤</button><button class="on" id="lyDec" title="Mostrar/ocultar construções e decoração" onclick="toggleLayer('dec')">🏰</button><button class="on" id="lyRot" title="Mostrar/ocultar rotas comerciais" onclick="toggleLayer('rot')">🚚</button><button id="somBtn" title="Ligar/desligar os sons de conquistas e eras" onclick="toggleSom()">🔇</button></span>
   <span class="hg" data-t="Poderes"><button id="event" title="Um acaso qualquer da Deuz">🎲 Evento</button><span class="deuzbox"><select id="aiPick" title="Para quem é o pedido"><option value="deuz">🎲 Deuz</option><option value="arq">🏗️ Arquiteto</option><option value="fan">🔮 Fantasy</option></select><input id="deuzIn" placeholder="🎲 Peça à Deuz: &quot;meteoro em Kaloor&quot;, &quot;uma peste leve&quot;…" autocomplete="off"><button id="deuzGo">Pedir</button></span></span>
   <span class="hg" data-t="Jogo"><button id="saveBtn" title="Salvar a partida">💾</button><button id="loadBtn" title="Continuar a partida salva">📂</button><button id="expBtn" title="Baixar a partida como arquivo .ivsave">⬇️</button><button id="impBtn" title="Carregar uma partida de arquivo .ivsave">⬆️</button><input type="file" id="impFile" accept=".ivsave" style="display:none"><button id="livroBtn" title="Livro do Mundo: linha do tempo, Casas, eras e povos" onclick="livroAbre()">📖 Livro</button>
@@ -3349,10 +3349,10 @@ function startAt(r){LEARN.novoJogo();try{if(!localStorage.getItem('iv_tom')){con
   renderTabs();NPCS.forEach(decide);setView('cidade');
 }
 function setView(v){
-  if(!started)return;view=v;
+  if(!started)return;if(v==='regiao')v='cidade';view=v; // a visão "Região" 2D foi removida: só existem Mapa e Cidade
   if(v==='cidade'){ISO.ok=false;isoIn=null;ISO.fade=0;}
   if(v==='regiao'||v==='cidade'){NPCS.forEach(n=>{if(here(n)&&n.x<-1000){const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});}
-  document.getElementById('viewMapa').classList.toggle('on',v==='mapa');document.getElementById('viewRegiao').classList.toggle('on',v==='regiao');document.getElementById('viewCidade').classList.toggle('on',v==='cidade');
+  document.getElementById('viewMapa').classList.toggle('on',v==='mapa');document.getElementById('viewCidade').classList.toggle('on',v==='cidade');
   if(v==='mapa'){mapSel=activeRegion();if(mode==='morador')showIsland();}
   renderInfo();
 }
@@ -4791,10 +4791,10 @@ cv.ondblclick=e=>{if(view!=='mapa'&&started)return;abreRegiao(e);};
 cv.addEventListener('wheel',e=>{e.preventDefault();if(started&&(view==='regiao'||view==='cidade')){if(e.deltaY>0)setView('mapa');return;}const [rx,ry]=evRaw(e);mzZoom(e.deltaY<0?1.25:0.8,rx,ry);},{passive:false});
 cv.onclick=e=>{if(MZ.moved){MZ.moved=false;return;}const [x,y]=evXY(e);
   if(view==='mapa'||!started){const pk=mapPick(e);if(pk.war){mapWar={a:pk.war.a,b:pk.war.b};mapSel=MAP.regions[pk.war.a.capital]||mapSel;renderInfo();}else if(pk.r){mapWar=null;mapSel=pk.r;renderInfo();}return;}
-  if(view==='cidade'){if(isoIn&&x>W-150&&y<46){isoIn=null;return;}const n=isoNpcAt(x,y);if(n)follow(n);else if(!isoIn){const b=isoBldAt(x,y);if(b)isoIn=b;else if(mode==='morador')showIsland();}return;}
+  if(view==='cidade'){if(isoIn&&x>W-150&&y<46){isoIn=null;return;}const n=isoNpcAt(x,y);if(n)follow(n);else if(mode==='morador')showIsland();return;} // sem entrar nos prédios: o interior isométrico foi removido
   const n=hereNPCs().find(n=>Math.hypot(n.x-x,n.y-8-y)<26);if(n)follow(n);else if(mode==='morador')showIsland();};
 let hoverNpc=null;
-cv.addEventListener('mousemove',e=>{if(!started||view==='mapa'){if(hoverNpc){hoverNpc=null;}return;}const [x,y]=evXY(e);const n=view==='cidade'?isoNpcAt(x,y):hereNPCs().find(n=>Math.hypot(n.x-x,n.y-8-y)<26)||null;hoverNpc=n;cv.style.cursor=(n||(view==='cidade'&&!isoIn&&isoBldAt(x,y)))?'pointer':'';});
+cv.addEventListener('mousemove',e=>{if(!started||view==='mapa'){if(hoverNpc){hoverNpc=null;}return;}const [x,y]=evXY(e);const n=view==='cidade'?isoNpcAt(x,y):hereNPCs().find(n=>Math.hypot(n.x-x,n.y-8-y)<26)||null;hoverNpc=n;cv.style.cursor=n?'pointer':'';});
 cv.addEventListener('mouseleave',()=>{hoverNpc=null;cv.style.cursor='';});
 const clickFx=[];cv.addEventListener('mousedown',e=>{if(!started||view==='mapa')return;const [x,y]=evXY(e);clickFx.push({x,y,t0:performance.now()});if(clickFx.length>6)clickFx.shift();});
 function drawClickFx(){const now=performance.now();for(let i=clickFx.length-1;i>=0;i--){const f=clickFx[i],q=(now-f.t0)/500;if(q>=1){clickFx.splice(i,1);continue;}ctx.save();ctx.strokeStyle=`rgba(255,247,200,${.8*(1-q)})`;ctx.lineWidth=2.5*(1-q)+.5;ctx.beginPath();ctx.ellipse(f.x,f.y,6+q*22,(6+q*22)*.45,0,0,7);ctx.stroke();ctx.restore();}}
@@ -6110,7 +6110,7 @@ function mundosRender(){const box=document.getElementById('mundosBody');if(!box)
     return `<div class="box"><div style="height:64px;border-radius:10px;background:${I.cena};display:flex;align-items:center;justify-content:center;font-size:34px">${m.e}</div><b>${cap(m.nome)}</b> <span class="hint">aberto no dia ${W.dia}${W.por?' por '+W.por:''}</span><div class="hint">${I.desc}</div>${ex}${inv}${col}${crt}<div class="row"><span>Visitas</span><span>${W.visitas||0}</span></div>
       ${quemVai('')}<div style="margin-top:4px">${ACS[id].map(a=>`<button class="sug" title="${a[2]}" onclick="mundoAcao('${id}','${a[0]}')">${a[1]}</button>`).join('')}</div></div>`;}).join('')+marHTML();}
 function mundosToggle(open){const p=document.getElementById('mundosPanel');if(!p)return;const v=open===undefined?p.style.display==='none':open;p.style.display=v?'block':'none';if(v)mundosRender();}
-(function(){const b=document.createElement('button');b.id='mundosBtn';b.title='Outros mundos';b.textContent='🌌 Mundos';b.onclick=()=>mundosToggle();const h=document.getElementById('viewRegiao');h.insertAdjacentElement('afterend',b);
+(function(){const b=document.createElement('button');b.id='mundosBtn';b.title='Outros mundos';b.textContent='🌌 Mundos';b.onclick=()=>mundosToggle();const h=document.getElementById('viewCidade');h.insertAdjacentElement('afterend',b);
   const p=document.createElement('div');p.id='mundosPanel';p.className='panel';p.style.cssText='display:none;position:fixed;top:56px;right:16px;width:340px;max-height:80vh;overflow-y:auto;z-index:50;box-shadow:0 8px 30px #0004';
   p.innerHTML='<div style="display:flex;justify-content:space-between"><b>🌌 Outros mundos</b><button onclick="mundosToggle(false)">Fechar</button></div><div id="mundosMsg" class="hint" style="margin:4px 0"></div><div id="mundosBody"></div>';document.body.appendChild(p);})();
 
@@ -6581,7 +6581,7 @@ function drawPix(t,ar,res){
   // carros e carroças nas ruas
   {const tier=pxTier(),nh=s.houses.length;if(tier>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nc=Math.min(tier>=2?18:7,nh>>1);for(let k=0;k<nc;k++){const rn=runs[(k*5+1)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=(tier>=2?1.6:.55)*(1+(k%3)*.25),p=(((t/1000*sp*dir+k*3.7)%len)+len)%len+rn.a,off=dir*.2,ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.35,f:()=>{pxCar(x,y,k,tier);if(night&&tier>=2){const sx=(rn.ax==='j'?-dir:dir)>0?1:-1;pxR(sx>0?x+3:x-4,y-2,1,1,'#fff6b0');pxR(sx>0?x+4:x-5,y-2,1,1,'rgba(255,246,176,.5)');pxR(sx>0?x+5:x-6,y-2,1,1,'rgba(255,246,176,.25)');pxR(sx>0?x+4:x-5,y-1,2,1,'rgba(255,246,176,.18)');pxR(sx>0?x-3:x+2,y-2,1,1,'#ff3a3a');}}});}}}}
   // veleiros no mar (com a tecnologia dos barcos)
-  if(has('barcos')){const nb=Math.min(4,1+(s.houses.length>>2)),W=PXN+10;for(let k=0;k<nb;k++){const dir=(k&1)?1:-1,ii=(((t/1000*.4*dir+k*13)%W)+W)%W-5,jj=(k&1)?PXM+1.5+(k>>1):-1.5-(k>>1)*1.2;if(pxIn(Math.round(ii),Math.round(jj)))continue;const[x,y]=pxP(ii,jj),by=y+Math.round(Math.sin(t/600+k*2));if(!vis(x,y))continue;items.push({d:ii+jj+.2,f:()=>{pxR(x-4,by-2,9,2,'#7a4a2a');pxR(x-3,by,7,1,'#5c3a20');pxR(x,by-9,1,7,'#3b2f2a');pxTri(x+1,by-9,5,7,night?'#d8d4c8':'#fbf7ec',night?'#a9a59a':'#e1dac6');pxTri(x-1,by-7,4,5,night?'#c9c5b9':'#f0e8d4','#d6cdb4');pxR(x-6,by+1,13,1,'rgba(255,255,255,.35)');if(night){pxR(x,by-10,1,1,'#ffd96a');pxR(x-6,by+2,13,1,'rgba(255,217,106,.25)');}}});}}
+  if(has('barcos')){const nb=Math.min(4,1+(s.houses.length>>2)),W=PXN+10;for(let k=0;k<nb;k++){const dir=(k&1)?1:-1,ii=(((t/1000*.4*dir+k*13)%W)+W)%W-5,jj=(k&1)?PXM+1.5+(k>>1):-1.5-(k>>1)*1.2;if(pxIn(Math.round(ii),Math.round(jj)))continue;const[x,y]=pxP(ii,jj),by=y+Math.round(Math.sin(t/600+k*2));if(!vis(x,y))continue;items.push({d:ii+jj+.2,f:()=>{pxR(x-4,by-2,9,2,'#7a4a2a');pxR(x-3,by,7,1,'#5c3a20');pxR(x,by-9,1,7,'#3b2f2a');pxTri(x+1,by-9,5,7,night?'#d8d4c8':'#fbf7ec',night?'#a9a59a':'#e1dac6');pxTri(x-1,by-7,4,5,night?'#c9c5b9':'#f0e8d4','#d6cdb4');pxR(x-6,by+1,13,1,'rgba(255,255,255,.35)');for(let w=1;w<=4;w++)pxR(x-dir*(5+w*6)-1,by+2-dir*w*3,3,1,'rgba(255,255,255,'+(.6-w*.12)+')');if(night){pxR(x,by-10,1,1,'#ffd96a');pxR(x-6,by+2,13,1,'rgba(255,217,106,.25)');}}});}}
   // aves cruzando o céu de dia: gaivotas brancas na praia, pássaros escuros nos outros biomas
   if(!night){const na=s.bio==='praia'?4:2;for(let k=0;k<na;k++){const W=PXN+16,ii=(((t/1000*.9+k*17)%W)+W)%W-8,jj=((k*11)%PXM)*.9+Math.sin(t/2500+k)*1.5,[x,y]=pxP(ii,jj),ay=y-18-(k%3)*4+Math.round(Math.sin(t/300+k)*1);if(!vis(x,y))continue;items.push({d:900,f:()=>{const fl=Math.floor(t/220+k)%2,c=s.bio==='praia'?'#f8f8f8':'#3b3a40';if(fl){pxR(x-2,ay,2,1,c);pxR(x,ay+1,1,1,c);pxR(x+1,ay,2,1,c);}else{pxR(x-2,ay+1,2,1,c);pxR(x,ay,1,1,c);pxR(x+1,ay+1,2,1,c);}}});}}
   // gente
@@ -6638,9 +6638,9 @@ document.getElementById('event').onclick=()=>worldEvent(true);
 addEventListener('keydown',e=>{const t=e.target,tag=t&&t.tagName;if(e.ctrlKey||e.metaKey||e.altKey||tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
   if(e.key===' '||e.code==='Space'){e.preventDefault();document.getElementById('pause').click();}
   else if(e.key>='1'&&e.key<='5'){const b=document.querySelectorAll('[data-speed]')[+e.key-1];if(b)b.click();}
-  else if(e.key==='m'||e.key==='M'){if(started)setView(view==='mapa'?'regiao':'mapa');}
+  else if(e.key==='m'||e.key==='M'){if(started)setView(view==='mapa'?'cidade':'mapa');}
   else if(e.key==='Escape'){isoIn=null;livroFecha();mundosToggle(false);}});
-document.getElementById('reset').onclick=()=>{if(started&&!confirm('Gerar um mundo novo? A partida atual será perdida (salve antes se quiser guardar).'))return;init();renderInfo();document.getElementById('viewMapa').classList.add('on');document.getElementById('viewRegiao').classList.remove('on');};
+document.getElementById('reset').onclick=()=>{if(started&&!confirm('Gerar um mundo novo? A partida atual será perdida (salve antes se quiser guardar).'))return;init();renderInfo();setView(view);};
 document.getElementById('viewMapa').onclick=()=>setView('mapa');
 document.getElementById('reportBtn').onclick=()=>{if(started)showReport();};
 document.getElementById('lrnBtn').onclick=()=>{const b=document.getElementById('lrnBox');b.style.display=b.style.display==='none'?'block':'none';LEARN.ui();};
@@ -6650,7 +6650,6 @@ document.getElementById('loadBtn').onclick=()=>loadGame();
 document.getElementById('expBtn').onclick=()=>saveExport();
 document.getElementById('impBtn').onclick=()=>document.getElementById('impFile').click();
 document.getElementById('impFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)saveImport(f);};
-document.getElementById('viewRegiao').onclick=()=>setView('regiao');
 document.getElementById('viewCidade').onclick=()=>setView('cidade');
 const fabIn=document.getElementById('fabInput');
 function sendFab(meta){const n=byId(selected&&selected.id);if(!n||mode!=='morador'){setFabOut('Escolha um habitante primeiro.');return;}let txt=fabIn.value.trim();if(!txt)return;{const u=usoPergunta(txt);if(u){fabIn.value='';setFabOut(u);return;}}if(/^\/meta\b/i.test(txt)){meta=true;txt=txt.replace(/^\/meta\s*/i,'');}if(n.isChild&&!meta){setFabOut(`${n.name} ainda é criança. Comandos e metas valem para adultos.`);return;}fabIn.value='';fabulaCommand(n,txt,meta);}
