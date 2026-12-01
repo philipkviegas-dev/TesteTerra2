@@ -1,6 +1,8 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Calibragem pré-moeda: a comida entra no patrimônio como média móvel (`_pf`) e o piso de referência caiu para 4; Gini de ~0,75 para ~0,3–0,55.
+- Hospedagem por generosidade (`hospedagem`): com propriedade, quem não tem casa da família pode dormir na casa de amigo (relação alta) ou, se o anfitrião é bondoso, de conhecido necessitado; gera laço e memória nos dois.
 - Pobreza leva a crimes patrimoniais por época (`crimePobreza`).
 - Custo e riqueza [S60]: custo em comida (pré-moeda) ou moedas; casa/ponto/obras pagos; classes sociais, Gini, pobreza crônica (risco de morte, furto), ficha e aba "Riqueza e custos" no Livro.
 - Lotação corrigida: primitivo = casa coletiva apertada; com propriedade, só dono e convidados dormem na casa, e prédios modernos comportam centenas (até 400).

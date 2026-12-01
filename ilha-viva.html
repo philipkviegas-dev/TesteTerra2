@@ -563,8 +563,10 @@ function semFundos(n,oQue,c){ // o desejo que o bolso não cobre: pesa na cabeç
 const CLASSES=[{id:'miseria',n:'miséria',e:'🥀'},{id:'pobre',n:'pobre',e:'🪹'},{id:'remediado',n:'remediado',e:'🙂'},{id:'rico',n:'rico',e:'💎'},{id:'elite',n:'elite',e:'👑'}];
 const RIQ={d:-1,ref:1,med:0,gini:0,cnt:[0,0,0,0,0],ricos:{},pobres:{},max:0};
 function riqRecalc(){if(RIQ.d===day||typeof NPCS==='undefined')return;RIQ.d=day;
-  const L=[],P=[];for(const n of NPCS){if(n.isChild||n._dead)continue;const p=patrimonio(n);L.push(p);P.push([n,p]);}
-  L.sort((a,b)=>a-b);RIQ.med=L.length?L[Math.floor(L.length/2)]:0;RIQ.ref=Math.max(RIQ.med,has('moeda')?20:6);RIQ.max=L.length?L[L.length-1]:0;
+  const L=[],P=[];for(const n of NPCS){if(n.isChild||n._dead)continue;
+    n._pf=n._pf==null?(n.food||0):n._pf*.85+(n.food||0)*.15; // antes da moeda a despensa oscila com a fome: usa a média dos últimos anos
+    const p=patrimonio(n);L.push(p);P.push([n,p]);}
+  L.sort((a,b)=>a-b);RIQ.med=L.length?L[Math.floor(L.length/2)]:0;RIQ.ref=Math.max(RIQ.med,has('moeda')?20:4);RIQ.max=L.length?L[L.length-1]:0;
   RIQ.cnt=[0,0,0,0,0];RIQ.ricos={};RIQ.pobres={};
   for(const [n,p] of P){const r=p/RIQ.ref,c=r<.25?0:r<.7?1:r<2?2:r<6?3:4;n._cl=c;RIQ.cnt[c]++;
     if(c>=3)(RIQ.ricos[n.region]=RIQ.ricos[n.region]||[]).push(n.id);else if(c<=1)(RIQ.pobres[n.region]=RIQ.pobres[n.region]||[]).push(n.id);}
@@ -1172,7 +1174,7 @@ function mercadoMult(k){ // preço do dia: sobe com o desejo do povo, cai quando
   let dono=0,w=0,N_=0;for(const n of NPCS){if(n.isChild||n._dead)continue;N_++;if(n.items.includes(k))dono++;w+=n.wants[k]||0;}
   N_=Math.max(1,N_);return ECO.m[k]=Math.round(clamp(.8+.7*(w/N_)/50-.6*(dono/N_),.6,1.8)*100)/100;}
 function patrimonio(n){ // o que a pessoa tem a perder, na moeda corrente
-  const mo=has('moeda');let v=mo?(n.coins||0)+(n.dep||0)-(n.emp?n.emp.v:0):(n.food||0)*3;
+  const mo=has('moeda');let v=mo?(n.coins||0)+(n.dep||0)-(n.emp?n.emp.v:0):(n._pf!=null?n._pf:(n.food||0))*3;
   for(const k of n.items)if(ITEMS[k])v+=priceOf(k).amt*(mo?1:3);
   if(n.imoveis||n.bens)try{v+=imovPatr(n);}catch(e){}
   return v;}
@@ -2687,7 +2689,15 @@ function casaPossivel(n){try{const st=PX.st&&PX.st.get(n.region);if(!st)return n
   let b=null;for(const h of st.houses){if(h.prog<1||h.dono==null||!fam.includes(h.dono))continue;
     // com propriedade privada: só dorme na casa o dono, quem ele convida (cônjuge, filhos menores, pais idosos, e filhos adultos/outros parentes se for generoso)
     if(prop&&h.dono!==n.id&&!convidado(n,h))continue;
-    if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}return b;}catch(e){return null;}}
+    if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}
+  // sem casa da família: um amigo (ou, se for muito generoso, um conhecido necessitado) pode abrigá-lo
+  if(!b&&prop&&!n.isChild&&!(n.ownHouse>0)){let bs=-1e9;for(const h of st.houses){if(h.prog<1||h.dono==null||h.dono===n.id)continue;const sc=hospedagem(n,h);if(sc>0&&sc>bs){bs=sc;b=h;}}}
+  return b;}catch(e){return null;}}
+// anfitrião generoso abre a casa: amigos (relação alta) sempre; conhecidos e pobres só se a bondade dele for grande
+function hospedagem(n,h){const d=byId(h.dono);if(!d||d._dead||d.isChild)return -1e9;
+  const g=Math.max(0,T(d,'bondade')),rel=Math.max(d.rel[n.id]||0,(n.rel[d.id]||0)*.6),pobre=classe(n)<=1?1:0;
+  const lim=60-40*g-(pobre&&g>.3?25*g:0);
+  return rel>=lim?rel-lim+1:-1e9;}
 function convidado(n,h){const d=byId(h.dono);if(!d)return false;if(d.partner===n.id||n.partner===d.id)return true;
   if(n.isChild&&(n.parents||[]).includes(d.id))return true;
   if((n.parents||[]).includes(d.id)||(d.parents||[]).includes(n.id))return n.ageDays>=ELDER_AGE-5||T(d,'bondade')>.5||((n.id*7+d.id)%3===0);
@@ -2704,7 +2714,9 @@ function moradiaNoite(){NOITE++;const occ=new Map(),cand=new Map();let sem=0;
   const lista=NPCS.filter(n=>n.species!=='inseto'&&!n._dead);
   lista.forEach(n=>{cand.set(n,casaPossivel(n));TETO.delete(n);});
   const ord=[...lista.filter(n=>n.isChild),...lista.filter(n=>!n.isChild&&cand.get(n)&&cand.get(n).dono===n.id),...lista.filter(n=>!n.isChild&&cand.get(n)&&cand.get(n).dono!==n.id)];
-  ord.forEach(n=>{const h=cand.get(n);if(!h)return;const o=occ.get(h)||0;if(o<casaCap(h)){occ.set(h,o+1);TETO.set(n,h);}});
+  ord.forEach(n=>{const h=cand.get(n);if(!h)return;const o=occ.get(h)||0;if(o<casaCap(h)){occ.set(h,o+1);TETO.set(n,h);
+    if(h.dono!==n.id&&!n.isChild&&has('moeda')&&!convidado(n,h)){const d=byId(h.dono);if(d&&d.partner!==n.id){ // hóspede de um amigo/conhecido: gratidão e laço
+      relate(n,d,1.5);relate(d,n,.8);n._hosp=n._hosp||{};if(!n._hosp[d.id]){n._hosp[d.id]=1;remember(n,`${d.name} me abrigou em sua casa`,6,d.id);remember(d,`abriguei ${n.name} em minha casa`,4,n.id);if(Math.random()<.5)log('',`🏠 ${N(d)} abriu a casa para ${N(n)} dormir.`,[d.id,n.id]);}}}}});
   lista.forEach(n=>{n._tetoD=NOITE;n._relento=!TETO.has(n);n._lotada=!!cand.get(n)&&n._relento;if(n._relento)sem++;});
   world.semTeto=sem;
   // casa cheia: o dono pensa em ampliar (a IA vive a falta de espaço)
