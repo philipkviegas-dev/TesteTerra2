@@ -592,8 +592,16 @@ function riquezaTick(n){ // todo ano, por habitante adulto
 function crimePobreza(n){const e=world.era|0,mo=has('moeda');
   const p=(.08+.05*Math.min(5,n._pobreDias-3))*(1+.6*Math.max(0,-T(n,'bondade'))+.4*Math.max(0,T(n,'coragem')))*(1-.4*Math.max(0,T(n,'bondade')));
   if(Math.random()>p)return;
-  const L=members(n.region).filter(o=>o!==n&&!o.isChild&&!o._dead&&classe(o)>=2).sort((a,b)=>patrimonio(b)-patrimonio(a));
-  const v=L.length?L[Math.floor(Math.random()*Math.min(4,L.length))]:null;if(!v)return;
+  const M=members(n.region).filter(o=>o!==n&&!o.isChild&&!o._dead);
+  const pobreReg=M.length>0&&M.filter(o=>classe(o)<=1).length*2>=M.length+1; // região pobre: maioria na pobreza
+  let v=null;
+  if(!pobreReg){ // região com classe média/rica: o alvo é quem tem mais (média ou rica)
+    const L=M.filter(o=>classe(o)>=2).sort((a,b)=>patrimonio(b)-patrimonio(a));
+    v=L.length?L[Math.floor(Math.random()*Math.min(4,L.length))]:null;}
+  else{ // região pobre: ataca quem aparenta ter mais, ou os seus iguais
+    const meu=patrimonio(n),L=M.filter(o=>patrimonio(o)>=meu*.8&&(o[mo?'coins':'food']||0)>0);
+    v=L.length?R(L):null;}
+  if(!v)return;
   const pega=q=>{const res=mo?'coins':'food';const g=Math.max(0,Math.min(q,v[res]||0));if(g<=0)return 0;v[res]-=g;n[res]=res==='food'?Math.min(foodCap(),(n.food||0)+g):(n.coins||0)+g;return g;};
   let tipo,txt,grave=false,g;
   if(!mo){tipo='furto';g=pega(2);txt=`furtou comida de ${v.name}, passando fome`;}

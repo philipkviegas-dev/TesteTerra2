@@ -1,6 +1,7 @@
 # Histórico (do mais recente ao mais antigo)
 
 ## Esta etapa
+- Crime por pobreza escolhe a vítima conforme a região: média/rica em região com classes; quem tem mais ou os iguais em região pobre.
 - Calibragem pré-moeda: a comida entra no patrimônio como média móvel (`_pf`) e o piso de referência caiu para 4; Gini de ~0,75 para ~0,3–0,55.
 - Hospedagem por generosidade (`hospedagem`): com propriedade, quem não tem casa da família pode dormir na casa de amigo (relação alta) ou, se o anfitrião é bondoso, de conhecido necessitado; gera laço e memória nos dois.
 - Pobreza leva a crimes patrimoniais por época (`crimePobreza`).
