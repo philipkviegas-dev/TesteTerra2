@@ -1584,7 +1584,8 @@ function perform(n,dt){
   if(t==='pegar'&&n.timer>20)return stealFood(n);
   if(t==='parado'){n.bubble=n.why&&/luto/.test(n.why)?'😢':'😶';nd.energia=clamp(nd.energia+0.05*dt);if(n.timer>90)decide(n);return;}
   if(t==='socializar'&&n.seek&&n.timer>70){seekMeet(n);return;}
-  if(t.startsWith('vida:')){n.bubble=VIDA[t.slice(5)].e;if(n.timer>(t==='vida:contemplar'?110:80)){const o=n.vid?byId(n.vid):null;n.vid=null;try{VIDA[t.slice(5)].fx(n,o);}catch(e){}decide(n);}return;}
+  if(t.startsWith('vida:')){n.bubble=VIDA[t.slice(5)].e;if(t==='vida:brigar'&&n.vid&&!n.duelWith){const o=byId(n.vid);if(o&&here(o)){n.duelWith=o.id;o.duelWith=n.id;n.duelEnd=o.duelEnd=performance.now()+9000;o.bubble='😠';}}
+    if(n.timer>(t==='vida:contemplar'?110:80)){const o=n.vid?byId(n.vid):null;n.vid=null;if(t==='vida:brigar'){n.duelWith=null;if(o&&o.duelWith===n.id)o.duelWith=null;}try{VIDA[t.slice(5)].fx(n,o);}catch(e){}decide(n);}return;}
   if(t.startsWith('atividade:')&&!n.cmd&&n.timer>25&&n.timer<60&&Math.random()<0.004*dt){think(n,R(['Ah, quer saber? Não estou com vontade disso agora.','Pensando bem, vou fazer outra coisa.']),'🤔');decide(n);if(n.task!=='comando')n.why='mudou de ideia no caminho';return;}
   if((t==='pedir'||t==='socializar')&&n.timer>140){if(t==='pedir'){think(n,'Ninguém apareceu... vou ter que me virar.','😞');shape(n,'confianca',-3,'ficou sem ajuda');}decide(n);return;}
   if(t==='trabalho'){n.bubble=roleOf(n)?roleOf(n).e:'💼';if(n.timer>260)return finishShift(n);return;}
@@ -2320,7 +2321,11 @@ function worldMorning(){
 // =====================================================================
 // [S24] MOVIMENTO E LOOP
 // =====================================================================
-function move(n,dt){const P=PLACES[n.target];if(!P)return;if(n.tx===null){n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}
+function duelOf(n){return n.duelWith&&(byId(n.duelWith)||(PXWAR&&PXWAR.g.find(g=>g.id===n.duelWith)))||null;}
+function move(n,dt){const P=PLACES[n.target];if(!P)return;
+  // briga: quem briga anda até o oponente e os dois ficam trocando golpes no lugar
+  if(n.duelWith){const dw=duelOf(n),nw=performance.now();if(!dw||nw>n.duelEnd||n.duelEnd-nw>20000)n.duelWith=null;else{n.walking=false;return;}}
+  if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}
   const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy),sp=(has('roda')?1.6:1.4)*dt*(n.isChild?1.1:1)*(n.ageDays>=ELDER_AGE?0.75:1);
   if(d>2){n.x+=dx/d*Math.min(sp,d);n.y+=dy/d*Math.min(sp,d);n.walking=true;}else n.walking=false;}
 let PT=0,speed=1,paused=false,last=performance.now(),tick=0,thinkT=0,wasNight=true;
@@ -2351,6 +2356,7 @@ function update(dt){TICK++;if(SWEEP){SWEEP=false;NPCS=NPCS.filter(o=>!o._dead);}
     if(!night&&n.task.startsWith('atividade')&&(nd.energia<15||(nd.fome<20&&!ACTIVITIES[n.task.slice(10)].food&&(n.food>=1||world.reserva>=1))))decide(n);
     move(n,dt);perform(n,dt);
   });
+  warTick(dt);
   if((PT=(PT+1)%4)===0){const dtP=dt*4;
   const HN=hereNPCs(),GRID=new Map(),gk=(x,y)=>((x/140)|0)*1000+((y/140)|0);
   HN.forEach(n=>{const k=gk(n.x,n.y);let c=GRID.get(k);if(!c){c=[];GRID.set(k,c);}c.push(n);});
@@ -3928,11 +3934,38 @@ function makePeace(a,b,why){
   try{let k=0;NPCS.forEach(n=>{if(n._dead||n.isChild)return;const f=facOf(n);if(f!==a&&f!==b)return;n.needs.diversao=clamp(n.needs.diversao+5);if(k<4&&Math.random()<.4){k++;thinkOnce(n,'A guerra acabou. Posso respirar de novo.','😮‍💨');remember(n,`a guerra entre ${a.name} e ${b.name} acabou`,6);}});}catch(e){}
   facPeople(a).concat(facPeople(b)).forEach(n=>{if(!n.isChild&&Math.random()<.3)remember(n,`a guerra entre ${a.name} e ${b.name} acabou`,7);});
 }
-function battle(a,b){
+// ---- batalha visual: soldados do outro lado entram na região mostrada, cada um corre até um defensor e eles lutam; só depois sai o resultado ----
+let PXWAR=null;
+function warScene(ra,rb,cb){
+  const v=activeRegion();if(PXWAR||!v||!started||typeof view==='undefined'||view!=='cidade'||isNight()||(v.id!==ra.id&&v.id!==rb.id))return false;
+  const s=PX.st&&PX.st.get(v.id);if(!s)return false;
+  const other=v.id===ra.id?rb:ra,pool=hereNPCs().filter(n=>!n.isChild&&!n.hurt&&!n.cmd);if(!pool.length)return false;
+  const d=[];while(d.length<5&&pool.length)d.push(pool.splice((Math.random()*pool.length)|0,1)[0]);
+  const src=members(other.id).filter(n=>!n.isChild),fac=regionFac(other),flag=(fac&&fac.color)||'#c0392b';
+  // ponto de entrada: o tile de terra mais afastado do centro na direção da outra região
+  const ang=Math.atan2(other.y-v.y,other.x-v.x);let best=null,bv=-1e9;
+  for(let i=0;i<PXN;i++)for(let j=0;j<PXM;j++){const t=s.ty[pxIdx(i,j)];if(t===0||t===4)continue;const sx=(i-j)*6,sy=(i+j)*3,q=sx*Math.cos(ang)+sy*Math.sin(ang);if(q>bv){bv=q;best=[i,j];}}
+  if(!best)return false;
+  const g=[];for(let k=0;k<Math.min(5,Math.max(3,d.length));k++){const o=src.length?src[k%src.length]:null;
+    g.push({id:'guerra'+k,name:o?o.name:'Soldado',color:o?o.color:'#8a2a2a',hair:o?o.hair:'#3b2f2a',species:o?o.species:'humano',ageDays:o?o.ageDays:3000,isChild:false,flag,
+      x:(best[0]+.5+Math.random()*2-1)*PXU,y:(best[1]+.5+Math.random()*2-1)*PXU,tx:0,ty:0,task:'luta',walking:true,bubble:'⚔️'});}
+  PXWAR={rid:v.id,d,g,t:0,cb};
+  log('big',`⚔️ ${other.name} avança sobre ${v.name}: ${g.length} soldados correm até ${d.length} defensores.`,[]);
+  return true;}
+function warTick(dt){const W=PXWAR;if(!W)return;W.t+=dt;
+  const go=(a,b,off)=>{if(a.duelWith)return;a.tx=b.x+off*PXU*.5;a.ty=b.y-off*PXU*.5;const dx=a.tx-a.x,dy=a.ty-a.y,dd=Math.hypot(dx,dy),sp=3.2*dt;
+    if(dd>3){a.x+=dx/dd*Math.min(sp,dd);a.y+=dy/dd*Math.min(sp,dd);a.walking=true;}else{a.walking=false;a.duelWith=b.id;b.duelWith=a.id;a.duelEnd=b.duelEnd=performance.now()+6000;}};
+  W.g.forEach((g,k)=>{const o=W.d[k%W.d.length];if(o)go(g,o,1);});
+  W.d.forEach((n,k)=>{if(n.task!=='luta'){n.task='luta';n.target='centro';n.action='defendendo';n.bubble='⚔️';n.timer=0;}n.duelEnd=Math.max(n.duelEnd||0,performance.now()+800);
+    if(!n.duelWith){const g=W.g[k%W.g.length];if(g){go(n,g,-1);n.tx=n.x;n.ty=n.y;}}});
+  W.g.forEach(g=>{if(g.duelWith)g.duelEnd=performance.now()+800;});
+  if(!W.t1&&W.g.every(g=>g.duelWith))W.t1=W.t;if((W.t1&&W.t-W.t1>110)||W.t>600){W.d.forEach(n=>{n.duelWith=null;if(byId(n.id))decide(n);});PXWAR=null;try{W.cb();}catch(e){console.error(e);}}}
+function battle(a,b,pair){
   // frente de batalha: um par de regiões vizinhas
   const fronts=[];facRegions(a).forEach(r=>r.nb.concat(has('barcos')?r.sea:[]).forEach(id=>{const o=MAP.regions[id];if(o.faction===b.id)fronts.push([r,o]);}));
   if(!fronts.length){makePeace(a,b,'não havia mais fronteira para lutar');return;}
-  const [ra,rb]=R(fronts);const sa=facStrength(a)*rnd(0.6,1.4),sb=facStrength(b)*rnd(0.6,1.4);
+  const [ra,rb]=pair||R(fronts);if(!pair&&warScene(ra,rb,()=>{if(a.alive&&b.alive&&atWar(a,b))battle(a,b,[ra,rb]);}))return;
+  const sa=facStrength(a)*rnd(0.6,1.4),sb=facStrength(b)*rnd(0.6,1.4);
   const [W,L,rw,rl]=sa>=sb?[a,b,ra,rb]:[b,a,rb,ra];const margin=Math.max(sa,sb)/Math.max(1,Math.min(sa,sb));
   const war=a.wars[b.id];war[W===a?'tiredB':'tiredA']+=1+margin*0.3;war[W===a?'tiredA':'tiredB']+=0.5;
   const kill=(reg,k,enemy)=>{const pool=members(reg.id).filter(n=>!n.isChild);if(!pool.length&&DORM.ad&&DORM.ad[reg.id]){const nm=DORM.kill(reg.id,k);if(nm.length)log('',`🕊️ Morreram na guerra em ${reg.name}: ${nm.join(', ')}.`,[]);return;}for(let i=0;i<k&&pool.length;i++){const v=pool.splice(Math.floor(Math.random()*pool.length),1)[0];if(Math.random()<.5)die(v,`na guerra contra ${enemy.name}`,reg.name);else hurt(v,2,`foi ferido(a) na guerra contra ${enemy.name}`);}};
@@ -6350,6 +6383,11 @@ function pxPerson(n,bx,by,t,sel,hov){
   if(!(n.task==='dormir'&&atTarget(n))){pxR(bx-1,by-(ch?6:7),1,1,'#3b2f2a');pxR(bx+1,by-(ch?6:7),1,1,'#3b2f2a');}
   if(n.species==='elfo'||n.species==='meioelfo'){pxR(bx-3,by-(ch?7:8),1,1,sk);pxR(bx+2,by-(ch?7:8),1,1,sk);}
   if(n.species==='atlante'||n.species==='meioatlante'){pxR(bx-3,by-(ch?7:8),1,2,'#4fd0d8');pxR(bx+2,by-(ch?7:8),1,2,'#4fd0d8');}
+  if(n.flag){pxR(bx-3,by-13,1,6,'#6b4724');pxR(bx-2,by-13,3,2,n.flag);}
+  const dw=n.duelWith?duelOf(n):null;
+  if(dw){const fd=((dw.x-n.x)-(dw.y-n.y))>=0?1:-1,sw=Math.floor(t/140+(n.x|0)%3)%2;
+    pxR(bx+fd*2+(fd<0?-1:0),by-(sw?8:5),2,1,sk);pxR(bx+fd*4+(fd<0?-1:0),by-(sw?10:6),1,3,'#cfd6de');
+    if(sw){pxR(bx+fd*5,by-9,1,1,'#fff7a0');pxR(bx+fd*6,by-8,1,1,'#ff9a3a');pxR(bx+fd*4,by-11,1,1,'#fff7a0');}}
   if(n.holding)pxR(bx+3,by-4,2,2,'#e8c85a');}
 function pxLine(x0,y0,x1,y1,c){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let q=0;q<=n;q++)pxR(x0+(x1-x0)*q/n,y0+(y1-y0)*q/n,1,1,c);}
 function pxFence(bx,by,stone){if(stone){pxR(bx-3,by-5,6,5,'#b4b8c0');pxR(bx-3,by-6,2,1,'#b4b8c0');pxR(bx+1,by-6,2,1,'#b4b8c0');pxR(bx+1,by-4,2,4,'#8e939c');}
@@ -6609,6 +6647,7 @@ function drawPix(t,ar,res){
     items.push({d:i+j+.6,f:()=>{pxPerson(n,x,y,t,selected===n&&mode==='morador',hoverNpc===n);ISO.scr.set(n.id,[x*PX.S,y*PX.S-7]);}});
     // lenhador: quem está trabalhando com madeira derruba uma árvore por perto
     if(n.task==='trabalho'&&n.action==='construir'&&atTarget(n)&&Math.random()<.01)pxCutAt(s,Math.round(i)+((Math.random()*5-2)|0),Math.round(j)+((Math.random()*5-2)|0),false);});
+  if(PXWAR&&PXWAR.rid===r.id)PXWAR.g.forEach(n=>{const i=n.x/PXU-.5,j=n.y/PXU-.5,[x,y]=pxP(i,j);items.push({d:i+j+.6,f:()=>pxPerson(n,x,y,t,false,false)});});
   items.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
   // lascas de madeira de árvore recém-cortada
   const nowp=performance.now();PX.fx=PX.fx.filter(f=>nowp-f.t0<700);PX.fx.forEach(f=>{const [x,y]=pxP(f.i,f.j),q=(nowp-f.t0)/700;for(let k=0;k<4;k++)pxR(x+(k-1.5)*3*(1+q),y-5-Math.sin(q*3.1)*7+k*q*3,2,1,k%2?'#8a5e34':'#c9a06a');});
