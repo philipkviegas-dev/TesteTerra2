@@ -583,7 +583,7 @@ const SAVE_KEY='ilhaviva_save_v3';
 function serialize(trim){
   const w={...world,disc:[...world.disc]};delete w.reserva;
   return JSON.stringify({v:1,seed:MAP.seed,bs:MAP.bs,day,minutes,uid,world:w,
-    regions:MAP.regions.filter(r=>r.founded!=null||r.faction!=null||r.reserva!==12||r.builds||r.stock||r.lug||r.novos||r.eco).map(r=>({eco:r.eco,id:r.id,lug:r.lug,novos:r.novos,novoSeq:r.novoSeq,builds:r.builds,espDono:r.espDono,espZelo:r.espZelo,espUso:r.espUso,stock:r.stock,bfx:r.bfx,proj:r.proj,faction:r.faction,reserva:r.reserva,founded:r.founded,hunger:r.hunger,shelter:r.shelter,founders:r.founders})),
+    regions:MAP.regions.filter(r=>r.founded!=null||r.faction!=null||r.reserva!==12||r.builds||r.stock||r.lug||r.novos||r.eco).map(r=>({eco:r.eco,id:r.id,lug:r.lug,novos:r.novos,novoSeq:r.novoSeq,builds:r.builds,espDono:r.espDono,espZelo:r.espZelo,espUso:r.espUso,sal:r.sal,est:r.est,salFalta:r.salFalta,salTem:r.salTem,stock:r.stock,bfx:r.bfx,proj:r.proj,faction:r.faction,reserva:r.reserva,founded:r.founded,hunger:r.hunger,shelter:r.shelter,founders:r.founders})),
     npcs:NPCS.map(n=>{const o={...n};delete o._q;delete o.vid;delete o._qt;delete o._en;delete o._m;delete o._mp;delete o.seek;delete o.hab;delete o.tx;delete o.ty;delete o.say;delete o.recent;delete o.today;if(trim&&!here(n)){o.memories=n.memories.slice(0,4);o.diary={days:[],weeks:[],months:[],years:[],marcos:(n.diary&&n.diary.marcos||[]).slice(-3)};const keep=Object.entries(n.rel).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,12);o.rel=Object.fromEntries(keep.map(([k,v])=>[k,Math.round(v)]));o.wants={};for(const k in o)if(k.startsWith('bff_')||k.startsWith('foe_')||k.startsWith('hate_')||k.startsWith('love_'))delete o[k];
           for(const k of ['skill','liking','traits','sens'])o[k]=Object.fromEntries(Object.entries(n[k]).map(([a,v])=>[a,Math.round(v*10)/10]));}return o;}),
     log:logData.slice(0,150),selected:selected&&selected.id,view});
@@ -4566,7 +4566,7 @@ function mergeFactions(big,small){facRegions(small).forEach(r=>{r.faction=big.id
 function callAllies(att,def){const out=[];[[def,att],[att,def]].forEach(([side,enemy])=>{for(const id in (side.allies||{})){const al=facById(+id);if(!al||al===enemy||atWar(al,enemy))continue;
   if(Math.random()<0.7){al.wars[enemy.id]=enemy.wars[al.id]={since:day,tiredA:0,tiredB:0};setRelF(al,enemy,Math.min(relF(al,enemy),-50));out.push(`${al.name} entrou ao lado de ${side.name}`);}}});
   if(out.length)log('big',`⚔️ Alianças em ação: ${out.join('; ')}.`,[]);}
-function politicsYear(){try{ecoYear();rotasYear();}catch(e){console.error(e);}facs().filter(f=>f.alive).forEach(f=>{cultureYear(f);lawsYear(f);regimeYear(f);if(f.id!==0)try{sucessaoYear(f);}catch(e){console.error(e);}if(hasLaw(f,'imposto'))world.kp+=Math.min(40,facRegions(f).length*0.3);});}
+function politicsYear(){try{ecoYear();rotasYear();salAno();}catch(e){console.error(e);}facs().filter(f=>f.alive).forEach(f=>{cultureYear(f);lawsYear(f);regimeYear(f);if(f.id!==0)try{sucessaoYear(f);}catch(e){console.error(e);}if(hasLaw(f,'imposto'))world.kp+=Math.min(40,facRegions(f).length*0.3);});}
 function factionDetail(f){const c=facCult(f);const v=c.v;const top=CULT_K.map(k=>[k,v[k]]).filter(x=>Math.abs(x[1])>=15).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,x])=>`${x>0?'+':'−'}${CULT_L[k]}`).join(' ');
   const laws=(f.laws||[]).map(id=>(lawFind(id)||{}).name).filter(Boolean);const al=Object.keys(f.allies||{}).map(id=>facById(+id)).filter(Boolean).map(x=>x.name);const tr=Object.keys(f.trade||{}).map(id=>facById(+id)).filter(Boolean).map(x=>x.name);
   return `<div class="hint" style="margin:0 0 4px 12px">🏛️ ${REGIMES[f.regime||'bando']} · 🎭 ${c.name}${top?` (${top})`:''}${c.customs.length?`<br>Costumes: ${c.customs.join(', ')}`:''}${laws.length?`<br>📜 Leis: ${laws.join(' · ')}`:''}${al.length?`<br>🛡️ Aliados: ${al.join(', ')}`:''}${tr.length?`<br>🤝 Comércio: ${tr.join(', ')}`:''}${(()=>{let t='';const g=f.gov||{};const h=byId(g.heir);if(f.id!==0&&h&&!g.crise)t+=`<br>🍼 Herdeiro: ${N(h)}`;if(g.crise)t+=`<br>⚠️ Crise de sucessão: ${g.crise.pret.map(i=>byId(i)).filter(Boolean).map(N).join(' x ')}`;if(f.vassal){const s=facById(f.vassal.de);if(s)t+=`<br>🙇 Vassalo de ${s.name} (tributo ${Math.round(f.vassal.tributo*100)}%)`;}const vs=facs().filter(x=>x.alive&&x.vassal&&x.vassal.de===f.id).map(x=>x.name);if(vs.length)t+=`<br>👑 Vassalos: ${vs.join(', ')}`;return t;})()}</div>`;}
@@ -7290,8 +7290,8 @@ Object.assign(VIDA,{
  banhar:{e:'♨️',place:'centro',verb:()=>'tomando banho quente nas termas',fx:n=>{const r=regionOf(n);if(!espTem(r,'termas'))return;const nd=n.needs;nd.energia=clamp(nd.energia+18);nd.diversao=clamp(nd.diversao+14);nd.social=clamp(nd.social+6);if(n.hurt>0)n.hurt=Math.max(0,n.hurt-1);
    let c=0;for(const x of n.memories)if(x.imp>=5&&/morreu|briguei|humilh|perdi|roub/i.test(x.text)&&x.day>=day-3){x.imp=Math.max(2,x.imp-2);c++;}if(c)think(n,'A água quente leva um pouco da tristeza.','♨️');
    members(n.region).forEach(o=>{if(o!==n&&!o.isChild&&near(n,o)){o.needs.social=clamp(o.needs.social+5);relate(o,n,1.5);relate(n,o,1);}});espUso(n,r,'termas');}},
- estufar:{e:'🌱',place:'centro',verb:()=>'cuidando das plantas da estufa',fx:n=>{const r=regionOf(n);if(!espTem(r,'estufa'))return;const y=Math.min(5,2.2/Math.max(.4,season().food))*(1+(r.builds.estufa>=2?.3:0));gainFood(n,y,false);shape(n,'diligencia',.8,'cuidou da estufa');world.kp+=.2;espUso(n,r,'estufa');}},
- salgar:{e:'🧂',place:'centro',verb:()=>'colhendo sal dos tanques',fx:n=>{const r=regionOf(n);if(!espTem(r,'salina'))return;gainFood(n,1.4,false);world.goods=(world.goods||0)+1;if(has('moeda')&&!(r.espDono&&r.espDono.salina&&r.espDono.salina!==n.id))n.coins=(n.coins||0)+1;shape(n,'diligencia',.6,'colheu sal');espUso(n,r,'salina');}},
+ estufar:{e:'🌱',place:'centro',verb:()=>'cuidando das plantas da estufa',fx:n=>{const r=regionOf(n);if(!espTem(r,'estufa'))return;const y=Math.min(5,2.2/Math.max(.4,season().food))*(1+(r.builds.estufa>=2?.3:0));gainFood(n,y,false);r.est=Math.min(60,(r.est||0)+1.2);shape(n,'diligencia',.8,'cuidou da estufa');world.kp+=.2;espUso(n,r,'estufa');}},
+ salgar:{e:'🧂',place:'centro',verb:()=>'colhendo sal dos tanques',fx:n=>{const r=regionOf(n);if(!espTem(r,'salina'))return;gainFood(n,1.4,false);world.goods=(world.goods||0)+1;r.sal=Math.min(60,(r.sal||0)+1.5);if(has('moeda')&&!(r.espDono&&r.espDono.salina&&r.espDono.salina!==n.id))n.coins=(n.coins||0)+1;shape(n,'diligencia',.6,'colheu sal');espUso(n,r,'salina');}},
  zelar:{e:'🧹',place:'centro',verb:()=>'consertando e cuidando do que o povo construiu',fx:n=>{const r=regionOf(n);if(!r)return;const h=n.espH||{},id=ESP_ID.filter(i=>espTem(r,i)).sort((a,b)=>(h[b]||0)-(h[a]||0))[0];if(!id)return;r.espZelo=r.espZelo||{};r.espZelo[id]=day;shape(n,'diligencia',1,'cuidou de uma obra do povo');
    const d=r.espDono&&r.espDono[id];if(d&&d!==n.id){const dn=byId(d);if(dn){relate(dn,n,3);remember(dn,`${n.name} cuidou d${ESP_INFO[id].n.replace(/^(a|as)\s/,m=>m==='as '?'as ':'a ')}`,4,n.id);}}if(Math.random()<.3)remember(n,`cuidei d${ESP_INFO[id].a.replace(/^d/,'')} para não perdê-l${id==='termas'?'as':'a'}`,5);}}
 });
@@ -7320,9 +7320,32 @@ function espPerde(r,id,causa){const I=ESP_INFO[id];r.builds[id]=r.builds[id]-1;i
   const dc='d'+causa.replace(/^(a|o|uma|um)\s/,m=>m.trim()==='a'||m.trim()==='uma'?'a ':'o ');
   sentem.forEach(n=>{remember(n,`perdemos ${I.n} por causa ${dc}… fazia parte da minha vida`,9);n.needs.diversao=clamp(n.needs.diversao-12);n.needs.social=clamp(n.needs.social-6);shape(n,'confianca',-.6,'perdeu um lugar querido');});
   if(r.id===world.active||sentem.length>=2||us.length>20){log('big',`${I.e} ${cap(I.n)} de ${r.name} se perdeu por causa ${dc}.`,sentem.slice(0,3).map(n=>n.id));weekNote('lugar',`${I.n} de ${r.name} se perdeu (${causa})`);}}
+
+// ---- comércio do sal e da colheita da estufa: preço por escassez, rotas, falta que dói ----
+function salPreco(r,k){const pop=Math.max(5,regionPop(r.id)),est=r[k==='sal'?'sal':'est']||0,need=pop*(k==='sal'?.06:.04)*3;
+  return Math.max(1,Math.round(2*clamp(need/Math.max(.5,est+1),.5,4)*(has('moeda')?(world.preco||1):1)*10)/10);}
+function salAno(){const occ=occupied(),R=world.rotas||[];
+  occ.forEach(r=>{const pop=regionPop(r.id);if(!pop)return;
+    r.sal=(r.sal||0)*.97;r.est=(r.est||0)*.9;
+    if(r.sal>1)r.salTem=1;if(!r.salTem){r.salFalta=0;return;}
+    const gasto=pop*.06;
+    if((r.sal||0)>=gasto){r.sal-=gasto;if(r.salFalta){r.salFalta=0;}}
+    else if(pop>=8){r.sal=0;r.salFalta=(r.salFalta||0)+1;
+      r.reserva=Math.max(0,(r.reserva||0)-Math.ceil(pop*.04));
+      if(r.salFalta===2||r.salFalta%6===0){const us=members(r.id).filter(n=>!n.isChild);const n=us[Math.floor(Math.random()*us.length)];
+        if(n){remember(n,'faltou sal em '+r.name+': a comida estraga e ninguém sabe conservá-la',6);think(n,'Sem sal, a comida estraga...','🧂');}
+        if(r.id===world.active||r.salFalta===2)log('',`🧂 Falta sal em ${r.name}: a comida estraga mais depressa.`,[]);}}
+    else r.salFalta=0;});
+  R.forEach(q=>{if(q.estado==='cortada')return;const ra=MAP.regions[q.ra],rb=MAP.regions[q.rb];if(!ra||!rb)return;
+    for(const k of ['sal','est']){const [ex,im]=(ra[k]||0)>=(rb[k]||0)?[ra,rb]:[rb,ra];const sob=(ex[k]||0)-Math.max(regionPop(ex.id)*.15,3);if(sob<=2||(im[k]||0)>=(ex[k]||0)*.6)continue;
+      const v=Math.min(8,Math.floor(sob*.4));if(v<=0)continue;ex[k]-=v;im[k]=(im[k]||0)+v*.9;q['v'+k]=(q['v'+k]||0)+v;
+      const cv=rotaCaravaneiro(q);const lucro=Math.max(1,Math.round(v*(salPreco(im,k)-salPreco(ex,k))/2));
+      if(cv&&has('moeda'))cv.coins=(cv.coins||0)+Math.max(1,lucro);if(cv&&Math.random()<.2)remember(cv,`levei ${k==='sal'?'sal':'colheita da estufa'} de ${ex.name} para ${im.name}`,5);
+      if(k==='sal'&&(im.salFalta||0)>=2&&Math.random()<.5)log('',`🧂 O sal de ${ex.name} chegou a ${im.name}, que sofria sem ele.`,[]);}});}
 // Livro do Mundo: uso, dono e o que o povo teria a perder
-function espLivro(r){if(!r||!r.builds)return '';const out=[];for(const id of ESP_ID){if(!espTem(r,id))continue;const d=r.espDono&&r.espDono[id],dn=d!=null?byId(d):null,u=r.espUso&&r.espUso[id]||0;
+function espLivro(r){if(!r)return '';const out=[];for(const id of ESP_ID){if(!r.builds||!espTem(r,id))continue;const d=r.espDono&&r.espDono[id],dn=d!=null?byId(d):null,u=r.espUso&&r.espUso[id]||0;
   out.push(`${ESP_INFO[id].e} ${cap(ESP_INFO[id].n)}${dn?` (de ${dn.name})`:''}${u?` · ${u} usos`:''}${r.espZelo&&day-(r.espZelo[id]||-99)<=3?' · bem cuidad'+(id==='termas'?'as':'a'):''}`);}
+  if(r.sal>.5||r.salFalta)out.push(r.salFalta?`🧂 sem sal há ${r.salFalta} ano(s)`:`🧂 sal ${Math.round(r.sal)} · preço ${salPreco(r,'sal')}`);if(r.est>.5)out.push(`🌱 colheita ${Math.round(r.est)} · preço ${salPreco(r,'est')}`);
   return out.length?`<div class="row"><span>🛖 Uso e cuidado</span><span>${out.join(' · ')}</span></div>`:'';}
 
 const PXS_IDS=Object.keys(PXS_NOME);
