@@ -175,7 +175,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
   <script>document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='menuBtn'&&!b.closest('.keep')&&!b.closest('.deuzbox'))setTimeout(()=>document.querySelector('header').classList.remove('open'),150);});</script>
   <span class="hg keep" data-t="Tempo"><button id="pause" title="Pausar ou retomar o tempo">⏸ Pausar</button>
   <button title="Velocidade normal" data-speed="1" class="on">1×</button><button title="Velocidade 3× (1 dia = 1 ano)" data-speed="3">3×</button><button title="Velocidade 8× (1 dia = 1 ano)" data-speed="8">8×</button><button title="Velocidade 20× (1 dia = 1 ano)" data-speed="20">20×</button><button title="Velocidade 50× (1 dia = 1 ano)" data-speed="50">50×</button></span>
-  <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="camLivre" title="Câmera livre na cidade: arraste o chão ou use as setas/WASD para passear sem seguir ninguém (tecla C). Clicar num habitante volta a seguir." onclick="camLivre()">🧭 Livre</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button></span>
+  <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="camLivre" title="Câmera livre na cidade: arraste o chão ou use as setas/WASD para passear sem seguir ninguém (tecla C). Clicar num habitante volta a seguir." onclick="camLivre()">🧭 Livre</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button><button id="rankBtn" title="Ranking dos povos: população, território e guerras" onclick="rankToggle()">🏆 Ranking</button></span>
   <span class="hg" data-t="Camadas"><button class="on" id="lyFac" title="Mostrar/ocultar as cores dos países" onclick="toggleLayer('fac')">🏳️</button><button class="on" id="lyWar" title="Mostrar/ocultar guerras e catástrofes" onclick="toggleLayer('war')">⚔️</button><button class="on" id="lyNom" title="Mostrar/ocultar os nomes" onclick="toggleLayer('nom')">🔤</button><button class="on" id="lyDec" title="Mostrar/ocultar construções e decoração" onclick="toggleLayer('dec')">🏰</button><button class="on" id="lyRot" title="Mostrar/ocultar rotas comerciais" onclick="toggleLayer('rot')">🚚</button><button id="somBtn" title="Ligar/desligar os sons de conquistas e eras" onclick="toggleSom()">🔇</button></span>
   <span class="hg" data-t="Poderes"><button id="event" title="Um acaso qualquer da Deuz">🎲 Evento</button><span class="deuzbox"><select id="aiPick" title="Para quem é o pedido"><option value="deuz">🎲 Deuz</option><option value="arq">🏗️ Arquiteto</option><option value="fan">🔮 Fantasy</option></select><input id="deuzIn" placeholder="🎲 Peça à Deuz: &quot;meteoro em Kaloor&quot;, &quot;uma peste leve&quot;…" autocomplete="off"><button id="deuzGo">Pedir</button></span></span>
   <span class="hg" data-t="Jogo"><button id="saveBtn" title="Salvar a partida">💾</button><button id="loadBtn" title="Continuar a partida salva">📂</button><button id="expBtn" title="Baixar a partida como arquivo .ivsave">⬇️</button><button id="impBtn" title="Carregar uma partida de arquivo .ivsave">⬆️</button><input type="file" id="impFile" accept=".ivsave" style="display:none"><button id="livroBtn" title="Livro do Mundo: linha do tempo, Casas, eras e povos" onclick="livroAbre()">📖 Livro</button>
@@ -290,6 +290,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
 //   [S56] CIDADE ESTILO SIMCITY (ruas em grade, lotes por zona, carros; clima, época, classe e andares)
 //   [S57] PROPRIEDADE (terra, casa, fazenda, pasto, prédio, agropecuária; compra, aluguel, especulação, hipoteca, bens financiados; leis visíveis no Livro) — fica depois de finResumo
 //   [S58] TERMAS, ESTUFA E SALINA (3 obras com sprites por clima/época/dono, uso pelos habitantes: banhar/estufar/salgar/zelar; dono, perdas e Livro) — fica antes de PXS_IDS
+//   [S59] MEDO DO DESCONHECIDO / AUTOPRESERVAÇÃO (distância cansa, dá fome e pode matar; fogo/abrigo/grupo/familiaridade reduzem; decisões pesam distância e cansaço) — fica antes de decide()
 //   [S53] CIDADE ISOMÉTRICA 2.5D (câmera fixa, segue um habitante, entra nos prédios)
 //   [S52] SENTIMENTOS entre pessoas (amizade, inveja, ciúme, desprezo...) e opinião sobre governo/economia
 //   [S51] CASAS (nomes de família), DINASTIAS, LINHA DO TEMPO, RESUMO DAS ERAS E
@@ -564,11 +565,11 @@ const T=(n,k)=>n.traits[k]/100;
 
 function initTables(a){for(const k of SKILLS){a.skill[k]=a.skill[k]||0;a.liking[k]=a.liking[k]||0;}for(const k in ITEMS)a.wants[k]=a.wants[k]||0;}
 function makeNPC({name,color,hair,home,sex,age}){
-  const h=PLACES[home],traits={},sens={};for(const k in TRAITS){traits[k]=0;sens[k]=1;}
+  const h=PLACES.centro,traits={},sens={};for(const k in TRAITS){traits[k]=0;sens[k]=1;}
   const n={id:'n'+(uid++),name,color,hair,home,sex,x:h.x+rnd(-30,30),y:h.y+rnd(30,50),tx:null,ty:null,
     needs:{fome:rnd(55,85),energia:rnd(65,90),social:rnd(40,70),diversao:rnd(40,70)},food:0,coins:0,
     traits,sens,labels:{},skill:{},liking:{},rel:{},memories:[],
-    target:home,task:'dormir',action:'acordando',bubble:'😴',bubbleT:0,cool:0,say:null,sayT:0,timer:0,walking:false,
+    target:'centro',task:'dormir',action:'acordando',bubble:'😴',bubbleT:0,cool:0,say:null,sayT:0,timer:0,walking:false,
     role:null,jobLike:{},shifts:{},workedToday:false,missed:0,
     items:[],wants:{},holding:null,envyCool:0,
     isChild:false,ageDays:age||0,life:rnd(58,72),gen:1,parents:[],kids:[],partner:null,crush:null,family:0,expecting:0,coupleDays:0,
@@ -582,7 +583,7 @@ const SAVE_KEY='ilhaviva_save_v3';
 function serialize(trim){
   const w={...world,disc:[...world.disc]};delete w.reserva;
   return JSON.stringify({v:1,seed:MAP.seed,bs:MAP.bs,day,minutes,uid,world:w,
-    regions:MAP.regions.filter(r=>r.founded!=null||r.faction!=null||r.reserva!==12||r.builds||r.stock||r.lug||r.novos||r.eco).map(r=>({eco:r.eco,id:r.id,lug:r.lug,novos:r.novos,novoSeq:r.novoSeq,builds:r.builds,espDono:r.espDono,espZelo:r.espZelo,espUso:r.espUso,stock:r.stock,bfx:r.bfx,proj:r.proj,faction:r.faction,reserva:r.reserva,founded:r.founded,hunger:r.hunger,shelter:r.shelter,founders:r.founders})),
+    regions:MAP.regions.filter(r=>r.founded!=null||r.faction!=null||r.reserva!==12||r.builds||r.stock||r.lug||r.novos||r.eco).map(r=>({eco:r.eco,id:r.id,lug:r.lug,novos:r.novos,novoSeq:r.novoSeq,builds:r.builds,espDono:r.espDono,espZelo:r.espZelo,espUso:r.espUso,sal:r.sal,est:r.est,salFalta:r.salFalta,salTem:r.salTem,stock:r.stock,bfx:r.bfx,proj:r.proj,faction:r.faction,reserva:r.reserva,founded:r.founded,hunger:r.hunger,shelter:r.shelter,founders:r.founders})),
     npcs:NPCS.map(n=>{const o={...n};delete o._q;delete o.vid;delete o._qt;delete o._en;delete o._m;delete o._mp;delete o.seek;delete o.hab;delete o.tx;delete o.ty;delete o.say;delete o.recent;delete o.today;if(trim&&!here(n)){o.memories=n.memories.slice(0,4);o.diary={days:[],weeks:[],months:[],years:[],marcos:(n.diary&&n.diary.marcos||[]).slice(-3)};const keep=Object.entries(n.rel).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,12);o.rel=Object.fromEntries(keep.map(([k,v])=>[k,Math.round(v)]));o.wants={};for(const k in o)if(k.startsWith('bff_')||k.startsWith('foe_')||k.startsWith('hate_')||k.startsWith('love_'))delete o[k];
           for(const k of ['skill','liking','traits','sens'])o[k]=Object.fromEntries(Object.entries(n[k]).map(([a,v])=>[a,Math.round(v*10)/10]));}return o;}),
     log:logData.slice(0,150),selected:selected&&selected.id,view});
@@ -642,7 +643,7 @@ async function loadGame(){
   Object.defineProperty(world,'reserva',{get(){const r=activeRegion();return r?r.reserva:0;},set(v){const r=activeRegion();if(r)r.reserva=v;},configurable:true});
   day=j.day;minutes=j.minutes;uid=j.uid;NPCS=j.npcs;NAMESET=null;DORM.importData(dorm);reindex();try{casasMigra();}catch(e){console.error(e);}world.facDirty=true;world.facVer=(world.facVer||0)+1;logData=j.log||[];queue=[];
   syncPlaces();
-  NPCS.forEach(n=>{n.tx=null;n.ty=null;if(!here(n)){n.x=-9999;n.y=-9999;}else{const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);}});
+  NPCS.forEach(n=>{n.tx=null;n.ty=null;if(!here(n)){n.x=-9999;n.y=-9999;}else{const h=PLACES.centro;n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);}});
   started=true;selected=byId(j.selected)||hereNPCs()[0]||NPCS[0];wasNight=isNight();
   setView('cidade');renderTabs();renderLog();NPCS.forEach(n=>{if(here(n))decide(n);});
   log('world',`📂 Partida retomada no dia ${day} (${ERAS[world.era].name}).`);
@@ -704,7 +705,22 @@ function toast(text){try{let box=document.getElementById('toasts');if(!box){box=
   while(box.children.length>=3)box.removeChild(box.firstChild);
   const d=document.createElement('div');d.textContent=String(text).replace(/<[^>]*>/g,'');d.style.cssText='background:rgba(20,24,36,.92);color:#fff;border:1px solid #8ab4ff;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;border-left:4px solid #ffcf5c;box-shadow:0 4px 14px #000a;backdrop-filter:blur(4px);opacity:0;transform:translateX(24px);transition:opacity .3s,transform .3s';box.appendChild(d);requestAnimationFrame(()=>{d.style.opacity='1';d.style.transform='none';});
   setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),400);},6000);}catch(e){}}
-function log(type,text,who){if(type==='big'){try{tlPush(text);}catch(e){}if(started&&text&&Date.now()-_toastN>700){_toastN=Date.now();toast(text);}if(started&&/guerra|meteoro|peste|praga|invas|terremoto|incêndio|inunda/i.test(String(text)))sfx('aviso');}if(!logData)return;logData.unshift({type,text,who:who||[],time:clockStr(),day});if(logData.length>600)logData.pop();renderLog();}
+// RANKING DOS POVOS: painel flutuante com os povos vivos ordenados por população e território (atualiza sozinho)
+function rankDados(){return facs().filter(f=>f.alive).map(f=>{const rs=facRegions(f),pop=rs.reduce((a,r)=>a+regionPop(r.id),0);return{f,pop,reg:rs.length,guerra:Object.keys(f.wars||{}).length,score:pop+rs.length*15};}).filter(x=>x.pop>0).sort((a,b)=>b.score-a.score);}
+function rankHTML(){const L=rankDados();if(!L.length)return '<i>Ainda não há povos.</i>';const mx=L[0].score||1;
+  return L.slice(0,12).map((x,i)=>`<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><b style="width:22px">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'º'}</b><span style="color:${x.f.color}">■</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${x.f.name}${x.guerra?' ⚔️':''}</span><span style="opacity:.8;font-size:11px">${x.pop} hab · ${x.reg} reg.</span></div><div style="height:3px;background:#3a2c20;margin-left:28px"><div style="height:3px;width:${Math.round(x.score/mx*100)}%;background:${x.f.color}"></div></div>`).join('');}
+function rankToggle(){let el=document.getElementById('rankBox');if(el){el.remove();return;}el=document.createElement('div');el.id='rankBox';
+  el.style.cssText='position:fixed;left:12px;top:90px;z-index:9990;width:290px;max-height:70vh;overflow:auto;padding:10px 12px;background:rgba(20,14,10,.92);color:#fff3d0;border:1px solid #e8c36a;border-radius:6px;font:13px Georgia,serif';
+  document.body.appendChild(el);const up=()=>{if(!document.getElementById('rankBox'))return;el.innerHTML='<div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:6px"><span>🏆 Ranking dos povos</span><a href="#" style="color:#e8c36a" onclick="rankToggle();return false">✕</a></div>'+rankHTML();setTimeout(up,3000);};up();}
+// MANCHETES: faixa grande no topo da tela para os fatos que mudam o mundo (uma de cada vez, fila curta)
+const MANCH_RE=/guerra|paz\b|peste|praga|meteoro|invas|terremoto|incêndio|inunda|secessão|separ|fundou|conquist|extin|nasceu o povo|rebeli|golpe|revolu|vulcão|seca\b|fome/i;
+let _manchQ=[],_manchOn=false;
+function manchete(text){try{const t=String(text).replace(/<[^>]+>/g,'').trim();if(!t||_manchQ.some(x=>x===t))return;if(_manchQ.length>=3)_manchQ.shift();_manchQ.push(t);if(!_manchOn)manchNext();}catch(e){}}
+function manchNext(){const t=_manchQ.shift();if(!t){_manchOn=false;return;}_manchOn=true;
+  let el=document.getElementById('manchete');if(!el){el=document.createElement('div');el.id='manchete';el.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);z-index:9998;max-width:min(86vw,760px);padding:12px 22px;background:rgba(20,14,10,.88);color:#fff3d0;border:2px solid #e8c36a;border-radius:6px;font:700 clamp(15px,2.4vw,24px)/1.25 Georgia,serif;text-align:center;letter-spacing:.3px;box-shadow:0 6px 24px rgba(0,0,0,.5);opacity:0;transition:opacity .5s,transform .5s;pointer-events:none';document.body.appendChild(el);}
+  el.textContent=t.length>140?t.slice(0,137)+'…':t;requestAnimationFrame(()=>{el.style.opacity='1';el.style.transform='translateX(-50%) translateY(0)';});
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateX(-50%) translateY(-20px)';setTimeout(manchNext,600);},4200);}
+function log(type,text,who){if(type==='big'){try{tlPush(text);}catch(e){}if(started&&text&&MANCH_RE.test(String(text)))manchete(text);if(started&&text&&Date.now()-_toastN>700){_toastN=Date.now();toast(text);}if(started&&/guerra|meteoro|peste|praga|invas|terremoto|incêndio|inunda/i.test(String(text)))sfx('aviso');}if(!logData)return;logData.unshift({type,text,who:who||[],time:clockStr(),day});if(logData.length>600)logData.pop();renderLog();}
 function typeOk(l){if(typeFilter==='todos')return true;if(typeFilter==='destaques')return ['big','dna','fabula','world','roda',''].includes(l.type);if(typeFilter==='big')return l.type==='big'||l.type==='';if(typeFilter==='talk')return l.type==='talk'||l.type==='roda';return l.type===typeFilter;}
 function renderLog(){
   const el=document.getElementById('log');const sel=mode==='morador'?selected:null;
@@ -800,9 +816,62 @@ function hurt(n,days,reason){n.hurt=Math.max(n.hurt,days);log('',`🤕 ${N(n)} $
 // =====================================================================
 function setTask(n,task,place,action,bubble){
   n.why='';n.seek=null;
-  if(task.startsWith('atividade:')){const a=ACTIVITIES[task.slice(10)];place=a.place||R(Object.keys(PLACES));}
+  if(task.startsWith('atividade:')){const a=ACTIVITIES[task.slice(10)];place=a.place||explorarLugar(n);}
   if(!PLACES[place])place='centro';
+  if(task==='dormir'&&PLACES[place].home)place='centro'; // sem casa desenhada: dorme no acampamento, à vista
+  if(medoFora(n,task,place)){task='parado';place='centro';action='autopreservação: não se arrisca tão longe';bubble='😨';n.why='autopreservação: lá fora é perigoso e cansa';}
   n.task=task;n.target=place;n.action=action;n.bubble=bubble;n.timer=0;n.tx=null;
+}
+// =====================================================================
+// [S59] MEDO DO DESCONHECIDO — lá fora é perigoso; quanto mais longe do acampamento, mais medo
+//   o medo cai com fogo, abrigo, lança, leis, grupo e FAMILIARIDADE (voltar vivo de lá); cresce com a noite, sustos e tensão
+//   AUTOPRESERVAÇÃO: distância cansa e dá fome (longeTick), bem longe pode matar; cansaço/fome pesam nas decisões; quem teme fica perto, defende a tribo e volta ao acampamento
+// =====================================================================
+function perigoFora(id){const p=PLACES[id],c=PLACES.centro;if(!p||id==='centro')return 0;return Math.min(1.3,Math.pow(Math.hypot(p.x-c.x,p.y-c.y)/(450*WS),1.6));}
+function abrigoSeg(){let s=0;if(has('fogo'))s+=.35;if(has('abrigo'))s+=.2;if(has('lanca'))s+=.15;if(has('ferramentas'))s+=.05;if(has('leis'))s+=.1;if(has('metalurgia'))s+=.1;if(has('muralha')||has('livros'))s+=.05;return Math.min(1,s);}
+// ameaça de outros povos/raças/criaturas perto da região onde se vive (0 a 1,2): guerra com vizinho, relação ruim, colônia hostil, criatura hostil
+let _amCache={d:-1,r:-1,v:0};
+function ameacaProxima(){
+  const rid=world.active;if(rid==null)return 0;if(_amCache.d===day&&_amCache.r===rid)return _amCache.v;
+  let a=0;try{const r=MAP.regions[rid],f=regionFac(r),ids=[rid].concat(r.nb||[]);
+    if(f)(r.nb||[]).forEach(id=>{const nr=MAP.regions[id],g=nr&&regionPop(id)>0?regionFac(nr):null;if(!g||g===f)return;
+      if(f.wars&&f.wars[g.id])a+=.45;else{const rl=relF(f,g);if(rl<-25)a+=Math.min(.25,-rl/400);}});
+    (world.colonias||[]).forEach(c=>{if(c.hostil&&ids.includes(c.reg))a+=c.reg===rid?.3:.12;});
+    (world.criaturas||[]).forEach(c=>{const C=typeof CRIA!=='undefined'&&CRIA[c.tipo];if(C&&!C.bom&&ids.includes(c.reg))a+=c.reg===rid?.25:.08;});
+  }catch(e){}
+  a=Math.min(1.2,a);_amCache={d:day,r:rid,v:a};return a;}
+function fearIdx(n,place,perigo){
+  let pf=perigo!=null?perigo:perigoFora(place);if(n.isChild)return 0;
+  const am=ameacaProxima();if(am>0&&(place?place!=='centro':true))pf=pf*(1+am*1.5)+am*.25; // inimigo por perto: até o perto assusta
+  if(pf<=0)return 0;
+  let f=pf*(1.1-abrigoSeg())*(1.2-.6*T(n,'coragem'));
+  if(place)f*=1-Math.min(.6,((n.fam&&n.fam[place])||0)/20);
+  if(isNight())f*=1.8;
+  f*=1+(1-n.needs.energia/100)*.8+(n.needs.fome<40?.3:0); // cansado(a) ou com fome, longe parece pior
+  const susto=n.alerta!=null&&day-n.alerta<10?1.25:1;f*=susto*(1+Math.min(60,world.tension||0)/200);
+  if(place&&NPCS.filter(o=>o!==n&&o.target===place).length>=2)f*=.6;
+  return Math.max(0,Math.min(1.5,f));
+}
+// distância real (da posição atual ao acampamento) cansa, dá fome e, bem longe, pode matar; o risco cai com abrigo, familiaridade e grupo
+function distCentro(n){const c=PLACES.centro;return Math.hypot(n.x-c.x,n.y-c.y)/(450*WS);}
+function longeTick(n,dt,night){
+  const dk=distCentro(n);if(dk<.12)return;const nd=n.needs,seg=abrigoSeg();
+  const k=(dk-.1)*(1.15-seg*.5);
+  nd.energia=clamp(nd.energia-.03*k*dt*(n.walking?1.5:.7));nd.fome=clamp(nd.fome-.018*k*dt);
+  if(dk<.45||!canKill()||totalPop()<=5)return;
+  const fam=(n.fam&&n.fam[n.target])||0,grupo=NPCS.filter(o=>o!==n&&Math.hypot(o.x-n.x,o.y-n.y)<WS*60).length>=2?.6:1;
+  let p=.00002*dk*dk*(1.1-seg)*(1.2-.6*T(n,'coragem'))*(night?2.5:1)*(nd.energia<20?2:1)*(nd.fome<15?1.5:1)*(1-Math.min(.5,fam/24))*grupo*dt;
+  const am=ameacaProxima();p*=1+am*2;
+  if(Math.random()<p)die(n,am>.3&&Math.random()<.5?'emboscada de inimigos, longe do acampamento':R(['um predador que o(a) surpreendeu longe do acampamento','exaustão e frio, longe demais de casa','uma queda numa região desconhecida','fome e cansaço no caminho de volta']));
+}
+function medoGeral(n){return Math.max(0,(1.15-abrigoSeg())*(1.1-.5*T(n,'coragem'))*(1+Math.min(60,world.tension||0)/200)*(1+ameacaProxima()));}
+function explorarLugar(n){const ks=Object.keys(PLACES).filter(k=>!PLACES[k].home&&k!=='centro');let tot=0;const w=ks.map(k=>{const x=1/(.15+fearIdx(n,k)*2);tot+=x;return x;});let r=Math.random()*tot;for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0)return ks[i];}return ks[ks.length-1]||'centro';}
+function medoFora(n,task,place){
+  if(n.isChild||n.cmd||n.preso||!n.needs||n.needs.fome<20)return false;
+  if(!(task.startsWith('atividade:')||task.startsWith('vida:')||task==='encontro'||task==='socializar'))return false;
+  const f=fearIdx(n,place);if(f<=.15||Math.random()>Math.min(.9,f*1.5))return false;
+  if(n._medoDia!==day){n._medoDia=day;try{log('info',`😨 ${n.name} não quis se afastar do acampamento: instinto de autopreservação`,[n.id]);}catch(e){}}
+  return true;
 }
 function decide(n){
   if(n.isChild)return childDecide(n);
@@ -925,11 +994,18 @@ function scoreDecide(n){
     if(k==='construir'&&gk('casa')){v+=25;why=why||'quer melhorar a própria casa';}
     if(m.luto>.3)v-=12*m.luto;
     if(medo>.35&&(k==='cacar'||k==='explorar')){v-=16*medo*(1-Math.max(0,cor)*.7);why=why||'tem muito a perder e prefere não se arriscar';}
+    {const pl=ACTIVITIES[k].place,fx=fearIdx(n,pl||null,pl?null:.45);
+      if(fx>0){v-=46*fx*(n.food<2?.75:1);if(fx>.25)why=why||'autopreservação: lá longe é perigoso e cansa';}
+      const Pl=pl&&PLACES[pl];if(Pl){const trip=Math.hypot(Pl.x-n.x,Pl.y-n.y)/(450*WS);v-=30*trip*(1.3-nd.energia/100)+(nd.fome<40?14*trip:0);}
+      if(k==='construir'){const gm=medoGeral(n);v+=22*gm;if(gm>.55)why=why||'autopreservação: quer defender a tribo do que há lá fora';}}
     v*=.85;
     if(q){const i=MENTE_ACTS.indexOf(k);if(i>=0){v+=(q[i]-qm)*28;qs.push([k,q[i]]);}}
     if(!why){if(ACTIVITIES[k].food&&n.food<2)why='está sem comida guardada';else if(n.liking[k]>25)why=`gosta de ${verb(k)}`;else if(n.skill[k]>40)why=`é bom(a) em ${verb(k)}`;else why=`resolveu ${verb(k)}`;}
     add('ativ:'+k,v,why);
   }
+  if(!n.isChild){const gm=medoGeral(n),dk=distCentro(n),cans=1-nd.energia/100;
+    if((h>=16||h<6)&&gm>.4)add('juntos',8+34*gm*(isNight()?1:.6),'autopreservação: tem medo do escuro e fica junto dos outros');
+    if(dk>.3&&(nd.energia<45||nd.fome<35))add('juntos',20+60*dk*(cans+.3)*Math.max(.5,gm),'autopreservação: está longe, cansado(a) e precisa voltar ao acampamento');}
   if(q){qs.sort((a,b)=>b[1]-a[1]);n.menteTop=qs.slice(0,3).map(x=>x[0]);}
   if(AI_LIVRE){const fw=freeWill(n,S);if(fw){for(const k in hab)hab[k]*=.97;LEARN.menteMark(n,fw.k,q);n.neural=(n.neural||0)+1;return doPick(n,fw,m);}}
   const mx=Math.max(...S.map(s=>s.v));let tot=0;for(const s of S)tot+=(s.e=Math.exp((s.v-mx)/AI_TEMP));
@@ -942,6 +1018,7 @@ function doPick(n,s,m){
   const go=(task,place,action,bubble)=>{setTask(n,task,place,action,bubble);n.why=s.why;};
   const k=s.k,nd=n.needs;
   if(k.startsWith('vida:')){const V=VIDA[k.slice(5)],o=s.o||null;let place=V.place;if(Array.isArray(place))place=R(place);if(o&&PLACES[o.target])place=o.target;go(k,place,V.verb(o),V.e);n.vid=o?o.id:null;if(o&&o.esp)n.espQ=o.esp;return;}
+  if(k==='juntos')return go('parado','centro','junto dos outros, de olho no escuro','😨');
   if(k==='dormir')return go('dormir',n.home,'tirando um cochilo','🥱');
   if(k==='parado')return go('parado',n.home,m.luto>.3?'quieto(a), de luto':'descansando a cabeça','😶');
   if(k==='comer')return go('comer','centro','indo comer da reserva da tribo','🍖');
@@ -1796,6 +1873,7 @@ function doActivity(n,k){
   let chance=0.45+n.skill[k]/200+0.15*T(n,'diligencia')+(has('ferramentas')&&['coletar','cacar','lascar','construir'].includes(k)?0.1:0)-(k==='cacar'&&!has('lanca')?0.2:0);
   if(world.droughtUntil>day&&A.food)chance-=0.15;
   heat(k,1);
+  {const pl=n.target;if(PLACES[pl]){n.fam=n.fam||{};n.fam[pl]=Math.min(14,(n.fam[pl]||0)+1);if(perigoFora(pl)>.3&&Math.random()<.2)shape(n,'coragem',1,'voltou vivo de longe');}}
   if(Math.random()<chance){
     if(A.food){const y=Math.max(1,Math.round(A.food*(has('ferramentas')?1.3:1)*(k==='pescar'&&has('barcos')?1.5:1)*lugMul(A.place)*(k==='pescar'?({seco:.4,alagado:.6})[lugEst('rio')]||1:1)));gainFood(n,y,false);}
     if(A.kp)world.kp+=A.kp*(1+n.skill[k]/150)*(1+0.4*T(n,'curiosidade'))*(n.isChild?0.5:1);
@@ -1826,7 +1904,7 @@ function finishShift(n){
   if(jl>50&&!n['love_'+r.id]){n['love_'+r.id]=1;think(n,`Eu amo ser ${r.name.toLowerCase()}!`,'😍');}
   if(ok){
     switch(r.out){
-      case 'food':gainFood(n,Math.round((regionAllows(activeRegion(),ROLE_RES[r.id])?1:0.3)*r.y*(1+n.skill[r.skill]/150)*(has('ferramentas')?1.2:1)*(world.droughtUntil>day?0.6:1)),true);break;
+      case 'food':gainFood(n,Math.round((regionAllows(activeRegion(),ROLE_RES[r.id])?1:0.3)*r.y*(1+n.skill[r.skill]/150)*(has('ferramentas')?1.2:1)*(world.droughtUntil>day?(cisternaOk(n.region)?0.9:0.6):1)),true);break;
       case 'kp':world.kp+=r.y*(1+n.skill[r.skill]/120)*(1+0.3*T(n,'curiosidade'));break;
       case 'craft':world.kp+=1.5;world.goods++;break;
       case 'guard':world.guardDay=day;break;
@@ -2508,10 +2586,14 @@ function worldMorning(){
 // [S24] MOVIMENTO E LOOP
 // =====================================================================
 function duelOf(n){return n.duelWith&&(byId(n.duelWith)||(PXWAR&&PXWAR.g.find(g=>g.id===n.duelWith)))||null;}
-function move(n,dt){const P=PLACES[n.target];if(!P)return;
+// casa própria (ou da família) já erguida na cidade: é lá que a pessoa dorme; sem casa, dorme no acampamento
+function casaDe(n){try{const st=PX.st&&PX.st.get(n.region);if(!st)return null;const fam=[n.id,n.partner,...(n.parents||[])].filter(x=>x!=null);
+  let b=null;for(const h of st.houses){if(h.prog<1||h.dono==null||!fam.includes(h.dono))continue;if(!b||(h.dono===n.id&&b.dono!==n.id))b=h;}return b;}catch(e){return null;}}
+function move(n,dt){if(PLACES[n.target]&&PLACES[n.target].home)n.target='centro'; // nunca anda até uma 'casa' sem desenho
+  const P=PLACES[n.target];if(!P)return;
   // briga: quem briga anda até o oponente e os dois ficam trocando golpes no lugar
   if(n.duelWith){const dw=duelOf(n),nw=performance.now();if(!dw||nw>n.duelEnd||n.duelEnd-nw>20000)n.duelWith=null;else{n.walking=false;return;}}
-  if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}
+  if(n.task==='vida:brigar'&&n.vid){const o=byId(n.vid);if(o&&here(o)){n.tx=o.x+PXU*.5;n.ty=o.y-PXU*.5;}}if(n.tx===null){const ch=n.task==='dormir'?casaDe(n):null;if(ch){n.tx=(ch.i+.5)*PXU;n.ty=(ch.j+.5)*PXU+PXU*.3;}else{n.tx=P.x+rnd(-44,44);n.ty=P.y+44+rnd(-10,22);}}
   const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy),sp=(has('roda')?1.6:1.4)*WS*.4*dt*(n.isChild?1.1:1)*(n.ageDays>=ELDER_AGE?0.75:1);
   if(d>2){n.x+=dx/d*Math.min(sp,d);n.y+=dy/d*Math.min(sp,d);n.walking=true;}else n.walking=false;}
 let PT=0,speed=1,paused=false,last=performance.now(),tick=0,thinkT=0,wasNight=true;
@@ -2538,6 +2620,7 @@ function update(dt){TICK++;if(SWEEP){SWEEP=false;NPCS=NPCS.filter(o=>!o._dead);}
     const nd=n.needs;
     nd.fome=clamp(nd.fome-0.028*dt);nd.social=clamp(nd.social-0.022*dt);nd.diversao=clamp(nd.diversao-0.015*dt);
     if(n.task!=='dormir')nd.energia=clamp(nd.energia-0.018*dt);
+    if(!n.isChild&&n.task!=='dormir')try{longeTick(n,dt,night);}catch(e){}
     if(n.cool>0)n.cool-=dt;if(n.envyCool>0)n.envyCool-=dt;if(n.bubbleT>0)n.bubbleT-=dt;if(n.sayT>0)n.sayT-=dt;
     if(!night&&n.task.startsWith('atividade')&&(nd.energia<15||(nd.fome<20&&!ACTIVITIES[n.task.slice(10)].food&&(n.food>=1||world.reserva>=1))))decide(n);
     move(n,dt);perform(n,dt);
@@ -2790,10 +2873,14 @@ const FAB={
  boato:{label:'espalhar um boato',h:2,target:true,vida:'boato',w:{sociabilidade:.25,bondade:-.15},rel:0,place:'centro',ok:(n,t)=>`${n.name} espalhou um boato sobre ${t.name} e todos ficaram sabendo.`,ko:(n,t)=>`${n.name} tentou espalhar um boato sobre ${t.name}, mas ninguém acreditou.`},
  ameacar:{label:'ameaçar alguém',h:1,target:true,vida:'ameacar',w:{coragem:.3,bondade:-.2},rel:0,place:'centro',ok:(n,t)=>`${n.name} ameaçou ${t.name} e deixou todo mundo tenso.`,ko:(n,t)=>`${n.name} ameaçou ${t.name}, mas ${t.name} não se abalou.`},
  vandalizar:{label:'quebrar / vandalizar',h:2,vida:'vandalizar',w:{coragem:.2,bondade:-.2},place:'centro',ok:(n)=>`${n.name} quebrou coisas do povo e fugiu rindo.`,ko:(n)=>`${n.name} tentou fazer bagunça, mas foi visto e desistiu.`},
+ banhar:{label:'banhar nas termas',h:2,vida:'banhar',esp:'termas',w:{bondade:.1,sociabilidade:.15},place:'centro',ok:(n)=>`${n.name} foi relaxar nas termas e voltou renovado(a).`,ko:(n)=>`${n.name} foi às termas, mas não conseguiu relaxar.`},
+ estufar:{label:'cuidar da estufa',h:3,vida:'estufar',esp:'estufa',w:{diligencia:.3,curiosidade:.1},place:'centro',ok:(n)=>`${n.name} cuidou das plantas da estufa e colheu comida.`,ko:(n)=>`${n.name} foi à estufa, mas as plantas não pegaram bem.`},
+ salgar:{label:'colher sal na salina',h:3,vida:'salgar',esp:'salina',w:{diligencia:.3,ambicao:.1},place:'centro',ok:(n)=>`${n.name} colheu sal dos tanques da salina.`,ko:(n)=>`${n.name} foi à salina, mas a colheita de sal não rendeu.`},
+ zelar:{label:'consertar e cuidar das obras',h:2,vida:'zelar',esp:'*',w:{diligencia:.3,bondade:.1},place:'centro',ok:(n)=>`${n.name} consertou e deixou em ordem o que o povo construiu.`,ko:(n)=>`${n.name} procurou algo para consertar, mas estava tudo em ordem.`},
  migrar:{label:'migrar com seu povo',h:6,w:{coragem:.25,curiosidade:.2,sociabilidade:.1},place:'praia'},
  outro:{label:'fazer o que foi pedido',h:3,w:{coragem:.15,curiosidade:.1,diligencia:.1}},
 };
-const FAB_RULES=[['migrar',/migr|emigr|(coloniz|povoar|assentar|desbravar)(?!.{0,30}(\bmar\b|oceano|profundez|abismo|submers|submarin|subaqu|debaixo d|planeta|outro mundo|dimens|\blua\b|marte))|(lev(e|ar|a)|conduz|guie|guiar) (o |seu |sua |a )?(povo|tribo|gente|fam[ií]lia|cl[aã])|(mud(e|ar)|v[aá]|ir|siga|seguir|parta|partir|rume|rumar|marche|marchar)( com| junto)?.{0,40}(para|pro|rumo|ao) (o |a )?(oeste|leste|norte|sul|ocidente|oriente)|(povo|tribo|fam[ií]lia).{0,30}(para|pro|ao) (o )?(oeste|leste|norte|sul)/],['mar',/atlante|atlantida|sereia|tritao|(coloniz|fund(ar|e|a)|habit|morar|viver|povoar|ocupar|conquist).{0,25}(\bmar\b|oceano|profundez|abismo|submers|submarin|subaqu|debaixo d)|cidade (submersa|submarina|subaquatica|abissal|flutuante no mar)|base (submarina|subaquatica)|\belfos?\b.{0,40}(alianca|guerra|paz|amig|miscig|mistur|casar|filhos)|(alianca|guerra|paz|amig|miscig|mistur|casar|filhos).{0,30}\b(elfos?|elfas?)\b|miscigen|mestic|(miscig|mistur|casar|alianca|amig|paz).{0,30}(inset|formig)/],
+const FAB_RULES=[['banhar',/\b(banh(ar|e)|termas?|sauna|aguas? (quente|termal)|relax(ar|e) (na|nas) termas)/],['estufar',/\bestufa|cuid(e|ar) (das|de) plantas|plantas da estufa|\bcultiv(e|ar) (na|a) estufa/],['salgar',/\bsalina|\bsal\b|colh(a|er|e) (o )?sal|salg(ar|ue)/],['zelar',/\bzel(ar|e|a)\b|conserte|consertar|reparar|repare|manuten[cç]|cuid(e|ar) (das|dos|da|do) (obras?|constru|casas?|predios?)/],['migrar',/migr|emigr|(coloniz|povoar|assentar|desbravar)(?!.{0,30}(\bmar\b|oceano|profundez|abismo|submers|submarin|subaqu|debaixo d|planeta|outro mundo|dimens|\blua\b|marte))|(lev(e|ar|a)|conduz|guie|guiar) (o |seu |sua |a )?(povo|tribo|gente|fam[ií]lia|cl[aã])|(mud(e|ar)|v[aá]|ir|siga|seguir|parta|partir|rume|rumar|marche|marchar)( com| junto)?.{0,40}(para|pro|rumo|ao) (o |a )?(oeste|leste|norte|sul|ocidente|oriente)|(povo|tribo|fam[ií]lia).{0,30}(para|pro|ao) (o )?(oeste|leste|norte|sul)/],['mar',/atlante|atlantida|sereia|tritao|(coloniz|fund(ar|e|a)|habit|morar|viver|povoar|ocupar|conquist).{0,25}(\bmar\b|oceano|profundez|abismo|submers|submarin|subaqu|debaixo d)|cidade (submersa|submarina|subaquatica|abissal|flutuante no mar)|base (submarina|subaquatica)|\belfos?\b.{0,40}(alianca|guerra|paz|amig|miscig|mistur|casar|filhos)|(alianca|guerra|paz|amig|miscig|mistur|casar|filhos).{0,30}\b(elfos?|elfas?)\b|miscigen|mestic|(miscig|mistur|casar|alianca|amig|paz).{0,30}(inset|formig)/],
  ['transformar',/transposi|irrig|\bcanal\b|represa|barrage|desvi(ar|e|a) .*(rio|lago|riacho|agua)|drenar|dren(e|a) |aterr|alagar|reflorest|plantar (uma |um )?(floresta|bosque)|abrir (um |uma )?(lago|rio|poco|lagoa)|cavar (um |uma )?(lago|canal|poco)|terraform|transform(ar|e) (o |a )?(deserto|terra|campo|floresta|lago|rio)|fertiliz|(secar|seque) (o |a )?(lago|pantano)/],
  ['artefato',/\b(cri(e|ar|a)|forj(e|ar|a)|fabriqu(e|ar)|invoqu(e|ar)|conjur(e|ar)|materializ(e|ar)|fa[cç]a|fazer|d[eê]|ganhe)\b.{0,30}\b(keyblade|espada|lamina|cajado|varinha|arma|amuleto|anel|coroa|artefato|escudo|talism|reliquia|grimorio|orbe|cristal|arco magico|chave m)/],
  ['governo',/monarquia|rep[uú]blica|democracia|ditadura|teocracia|imp[eé]rio|oligarquia|anarquia|parlament|federa[cç]|(sistema|forma|regime) de governo|conselho de anci|instaur|governo (democr|autorit|religios|militar|popular|livre)/],
@@ -2982,6 +3069,7 @@ function fabulaResolve(n){
   const neg=(txt,imp=8)=>{LEARN.teachE(txt,'ruim');remember(n,txt,imp,t&&t.id,true);n.lastCmd={ok:false,text:txt};};
   if(!cmd.possivel){res=`${n.name} tentou “${cmd.text}”, mas ninguém nesta era sabe o que é isso. Ficou só uma ideia estranha na cabeça.`;world.kp+=4;shape(n,'curiosidade',3,'teve uma ideia à frente do seu tempo');neg('tentei algo que ainda não existe',6);}
   else if(A.target&&!t){res=`${n.name} não encontrou quem procurava.`;neg('procurei alguém e não achei',4);}
+  else if(A.esp&&!(A.esp==='*'?ESP_ID.some(i=>espTem(regionOf(n),i)):espTem(regionOf(n),A.esp))){res=`${n.name} quis ${A.label}, mas não há isso nesta região.`;neg('quis '+A.label+' e não havia onde',4);}
   else if(A.vida){FORCE_NEAR=true;try{if(ok){VIDA[A.vida].fx(n,t);res=A.ok(n,t);pos(res.replace(new RegExp(n.name,'g'),'eu'),7);}else{res=A.ko(n,t);neg(res.replace(new RegExp(n.name,'g'),'eu'),5);}}finally{FORCE_NEAR=false;}}
   else switch(cmd.acao){
     case 'mar':{const [txt,bom]=marResolve(n,regionOf(n),cmd.text,ok);res=txt;if(bom)pos(txt,9);else neg(txt,6);break;}
@@ -3551,8 +3639,8 @@ function startAt(r){LEARN.novoJogo();try{if(!localStorage.getItem('iv_tom')){con
 }
 function setView(v){
   if(!started)return;if(v==='regiao')v='cidade';view=v; // a visão "Região" 2D foi removida: só existem Mapa e Cidade
-  if(v==='cidade'){ISO.ok=false;isoIn=null;ISO.fade=0;}
-  if(v==='regiao'||v==='cidade'){NPCS.forEach(n=>{if(here(n)&&n.x<-1000){const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});}
+  if(v==='cidade'){ISO.ok=false;isoIn=null;ISO.fade=0;PX.ok=false;} // câmera vai direto ao alvo (sem deslizar do ponto antigo)
+  if(v==='regiao'||v==='cidade'){NPCS.forEach(n=>{if(here(n)&&n.x<-1000){const h=PLACES.centro;n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});}
   document.getElementById('viewMapa').classList.toggle('on',v==='mapa');document.getElementById('viewCidade').classList.toggle('on',v==='cidade');
   if(v==='mapa'){mapSel=activeRegion();if(mode==='morador')showIsland();}
   renderInfo();
@@ -3560,7 +3648,7 @@ function setView(v){
 function visit(r){
   if(!r||!regionPop(r.id))return;
   const old=world.active;world.active=r.id;syncPlaces();DORM.finish();DORM.hydrateRegion(r.id);compactWorld();
-  NPCS.forEach(n=>{if(n.region===old&&old!==r.id){n.x=-9999;n.y=-9999;n.tx=null;}if(n.region===r.id){const h=PLACES[n.home];n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});
+  NPCS.forEach(n=>{if(n.region===old&&old!==r.id){n.x=-9999;n.y=-9999;n.tx=null;}if(n.region===r.id){const h=PLACES.centro;n.x=h.x+rnd(-30,30);n.y=h.y+rnd(30,50);n.tx=null;decide(n);}});
   if(selected&&!here(selected))selected=hereNPCs()[0]||selected;
   setView('cidade');renderTabs();
 }
@@ -4483,7 +4571,7 @@ function mergeFactions(big,small){facRegions(small).forEach(r=>{r.faction=big.id
 function callAllies(att,def){const out=[];[[def,att],[att,def]].forEach(([side,enemy])=>{for(const id in (side.allies||{})){const al=facById(+id);if(!al||al===enemy||atWar(al,enemy))continue;
   if(Math.random()<0.7){al.wars[enemy.id]=enemy.wars[al.id]={since:day,tiredA:0,tiredB:0};setRelF(al,enemy,Math.min(relF(al,enemy),-50));out.push(`${al.name} entrou ao lado de ${side.name}`);}}});
   if(out.length)log('big',`⚔️ Alianças em ação: ${out.join('; ')}.`,[]);}
-function politicsYear(){try{ecoYear();rotasYear();}catch(e){console.error(e);}facs().filter(f=>f.alive).forEach(f=>{cultureYear(f);lawsYear(f);regimeYear(f);if(f.id!==0)try{sucessaoYear(f);}catch(e){console.error(e);}if(hasLaw(f,'imposto'))world.kp+=Math.min(40,facRegions(f).length*0.3);});}
+function politicsYear(){try{ecoYear();rotasYear();salAno();}catch(e){console.error(e);}facs().filter(f=>f.alive).forEach(f=>{cultureYear(f);lawsYear(f);regimeYear(f);if(f.id!==0)try{sucessaoYear(f);}catch(e){console.error(e);}if(hasLaw(f,'imposto'))world.kp+=Math.min(40,facRegions(f).length*0.3);});}
 function factionDetail(f){const c=facCult(f);const v=c.v;const top=CULT_K.map(k=>[k,v[k]]).filter(x=>Math.abs(x[1])>=15).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3).map(([k,x])=>`${x>0?'+':'−'}${CULT_L[k]}`).join(' ');
   const laws=(f.laws||[]).map(id=>(lawFind(id)||{}).name).filter(Boolean);const al=Object.keys(f.allies||{}).map(id=>facById(+id)).filter(Boolean).map(x=>x.name);const tr=Object.keys(f.trade||{}).map(id=>facById(+id)).filter(Boolean).map(x=>x.name);
   return `<div class="hint" style="margin:0 0 4px 12px">🏛️ ${REGIMES[f.regime||'bando']} · 🎭 ${c.name}${top?` (${top})`:''}${c.customs.length?`<br>Costumes: ${c.customs.join(', ')}`:''}${laws.length?`<br>📜 Leis: ${laws.join(' · ')}`:''}${al.length?`<br>🛡️ Aliados: ${al.join(', ')}`:''}${tr.length?`<br>🤝 Comércio: ${tr.join(', ')}`:''}${(()=>{let t='';const g=f.gov||{};const h=byId(g.heir);if(f.id!==0&&h&&!g.crise)t+=`<br>🍼 Herdeiro: ${N(h)}`;if(g.crise)t+=`<br>⚠️ Crise de sucessão: ${g.crise.pret.map(i=>byId(i)).filter(Boolean).map(N).join(' x ')}`;if(f.vassal){const s=facById(f.vassal.de);if(s)t+=`<br>🙇 Vassalo de ${s.name} (tributo ${Math.round(f.vassal.tributo*100)}%)`;}const vs=facs().filter(x=>x.alive&&x.vassal&&x.vassal.de===f.id).map(x=>x.name);if(vs.length)t+=`<br>👑 Vassalos: ${vs.join(', ')}`;return t;})()}</div>`;}
@@ -5488,7 +5576,7 @@ const ERA_NOME=i=>ERAS[i]?ERAS[i].name:'?';
 function bioFits(o,r){if(o.bio==='qualquer')return true;return !!(r.res&&r.res[o.bio])||r.mainBiome===o.bio;}
 function regionAdults(rid){return members(rid).filter(n=>!n.isChild).length+(DORM.ad?DORM.ad[rid]:0);}
 // efeitos somados das obras prontas de uma região (recalculados só quando algo fica pronto)
-function calcBfx(r){const fx={food:0,def:0,kp:0,health:1,insect:1,sea:0,trade:0,fun:0,faith:0,fame:0};
+function calcBfx(r){const fx={food:0,def:0,kp:0,health:1,insect:1,sea:0,trade:0,fun:0,faith:0,fame:0,alerta:0,agua:0};
   const add=(o,k,q)=>{for(const key in o.fx){const v=o.fx[key]*q;if(key==='health'||key==='insect')fx[key]*=Math.pow(o.fx[key],Math.min(q,3));else fx[key]+=v;}};
   for(const id in (r.builds||{}))add(OBRA[id],id,r.builds[id]);for(const id in (r.magic||{})){const f=FEITO[id];if(f)add({fx:f.fx},id,Math.min(3,r.magic[id]));}for(const key in (r.stock||{})){const [id,m,a]=key.split('|');const o=OBRA[id];if(!o)continue;const q=(ARQ.mat[m]?ARQ.mat[m].q:1)*ACAB(a).q;add(o,id,Math.min(10,r.stock[key])*0.4*q);}
   fx.food=Math.min(fx.food,0.8);r.bfx=fx;}
@@ -6931,7 +7019,8 @@ function pxHouseSpr(bx,by,lv,prog,night,seedN,t,fumo){
   const hh=Math.max(1,Math.round(ph*Math.min(1,prog/.8)));
   pxR(bx-6,by-1,13,3,'rgba(0,0,0,.14)');pxR(bx+7,by,5,2,'rgba(0,0,0,.10)');
   if(lv===0){ // tenda de couro/folhas
-    const h=Math.max(2,Math.round(8*Math.min(1,prog/.8)));pxTri(bx,by+2-h,10,h,wallL,wallR);if(prog>.8)pxR(bx-1,by,3,2,'#3b2f2a');}
+    const h=Math.max(2,Math.round(8*Math.min(1,prog/.8)));const tv=(seedN||0)%3,cL=['#d9b95f','#9a7a4a','#7fa04e'][tv],cR=['#b89a45','#7a5c34','#5f8038'][tv];pxTri(bx,by+2-h,10,h,cL,cR);
+    if(prog>.8){pxR(bx-1,by,3,2,'#3b2f2a');pxR(bx,by+2-h-1,1,2,'#6b4724');if(tv===1){pxR(bx-3,by-2,1,1,'#e8e0c8');pxR(bx+3,by-3,1,1,'#e8e0c8');}if(tv===2)pxR(bx-2,by-3,4,1,'#4f6a2a');pxR(bx+6,by+1,2,1,'#6b4724');pxR(bx+7,by,1,1,'#ff9a3a');}}
   else{
     pxsCaixa(bx,by+2,10,hh,wallL,wallR,lv===4);
     if(prog>=.8){const rh=lv===1?5:lv===2?6:lv===3?6:3;
@@ -7202,15 +7291,18 @@ function espOpts(n,add,m){const r=regionOf(n);if(!r||n.isChild||!r.builds)return
   if(espTem(r,'termas'))add('vida:banhar',2+tedio*.1+(n.hurt>0?30:0)+(cans>40?cans*.28:0)+(h.termas||0)*1.4+m.luto*8-(isNight()?6:0),n.hurt>0?'quer aliviar as dores nas termas':cans>45?'está exausto(a) e quer relaxar nas termas':'quer um banho quente nas termas',mk('termas'));
   if(espTem(r,'estufa')&&has('agricultura'))add('vida:estufar',6+(fome>35?fome*.14:0)+14*dil+(r.hunger?10:0)+(season().food<1?6:0)+(h.estufa||0)*1.4,r.hunger?'a região passa fome e a estufa dá comida o ano todo':'quer cuidar das plantas da estufa',mk('estufa'));
   if(espTem(r,'salina'))add('vida:salgar',5+14*dil+(has('moeda')&&(n.coins||0)<10?8:0)+(h.salina||0)*1.4,'quer colher sal para guardar e vender',mk('salina'));
-  for(const id of ESP_ID){if((h[id]||0)>=3&&espTem(r,id)&&(!r.espZelo||day-(r.espZelo[id]||-99)>1))add('vida:zelar',4+(h[id])*1.2+10*Math.max(0,dil)+(r.espDono&&r.espDono[id]===n.id?14:0)+medoPerder(n)*6,`teme perder ${ESP_INFO[id].n} e quer deixá-${id==='estufa'||id==='salina'?'la':'las'} em ordem`,mk(id));}}
+  if(espTem(r,'vigia'))add('vida:vigiar',3+(h.vigia||0)*1.2+8*Math.max(0,dil)+(season().name==='Inverno'?4:0),'quer subir ao observatório e vigiar o céu e o mar',mk('vigia'));
+  if(espTem(r,'enfermaria')){const doentes=members(r.id).filter(o=>!o.isChild&&o.hurt>0).length;add('vida:tratar',2+doentes*5+(h.enfermaria||0)*1.2+6*Math.max(0,dil)+(n.hurt>0?10:0),doentes?'há feridos e doentes para tratar na enfermaria':'quer deixar a enfermaria em ordem',mk('enfermaria'));}
+  if(espTem(r,'cisterna')&&(season().name==='Verão'||r.hunger||world.droughtUntil>day))add('vida:abastecer',4+14*dil+(h.cisterna||0)*1.4+(r.hunger?6:0),'quer encher a cisterna antes que a seca chegue',mk('cisterna'));
+  for(const id of ESP_ID){if((h[id]||0)>=3&&espTem(r,id)&&(!r.espZelo||day-(r.espZelo[id]||-99)>1))add('vida:zelar',4+(h[id])*1.2+10*Math.max(0,dil)+(r.espDono&&r.espDono[id]===n.id?14:0)+medoPerder(n)*6,`teme perder ${ESP_INFO[id].n} e quer deixá-${({termas:'las',vigia:'lo'})[id]||'la'} em ordem`,mk(id));}}
 Object.assign(VIDA,{
  banhar:{e:'♨️',place:'centro',verb:()=>'tomando banho quente nas termas',fx:n=>{const r=regionOf(n);if(!espTem(r,'termas'))return;const nd=n.needs;nd.energia=clamp(nd.energia+18);nd.diversao=clamp(nd.diversao+14);nd.social=clamp(nd.social+6);if(n.hurt>0)n.hurt=Math.max(0,n.hurt-1);
    let c=0;for(const x of n.memories)if(x.imp>=5&&/morreu|briguei|humilh|perdi|roub/i.test(x.text)&&x.day>=day-3){x.imp=Math.max(2,x.imp-2);c++;}if(c)think(n,'A água quente leva um pouco da tristeza.','♨️');
    members(n.region).forEach(o=>{if(o!==n&&!o.isChild&&near(n,o)){o.needs.social=clamp(o.needs.social+5);relate(o,n,1.5);relate(n,o,1);}});espUso(n,r,'termas');}},
- estufar:{e:'🌱',place:'centro',verb:()=>'cuidando das plantas da estufa',fx:n=>{const r=regionOf(n);if(!espTem(r,'estufa'))return;const y=Math.min(5,2.2/Math.max(.4,season().food))*(1+(r.builds.estufa>=2?.3:0));gainFood(n,y,false);shape(n,'diligencia',.8,'cuidou da estufa');world.kp+=.2;espUso(n,r,'estufa');}},
- salgar:{e:'🧂',place:'centro',verb:()=>'colhendo sal dos tanques',fx:n=>{const r=regionOf(n);if(!espTem(r,'salina'))return;gainFood(n,1.4,false);world.goods=(world.goods||0)+1;if(has('moeda')&&!(r.espDono&&r.espDono.salina&&r.espDono.salina!==n.id))n.coins=(n.coins||0)+1;shape(n,'diligencia',.6,'colheu sal');espUso(n,r,'salina');}},
+ estufar:{e:'🌱',place:'centro',verb:()=>'cuidando das plantas da estufa',fx:n=>{const r=regionOf(n);if(!espTem(r,'estufa'))return;const y=Math.min(5,2.2/Math.max(.4,season().food))*(1+(r.builds.estufa>=2?.3:0));gainFood(n,y,false);r.est=Math.min(60,(r.est||0)+1.2);shape(n,'diligencia',.8,'cuidou da estufa');world.kp+=.2;espUso(n,r,'estufa');}},
+ salgar:{e:'🧂',place:'centro',verb:()=>'colhendo sal dos tanques',fx:n=>{const r=regionOf(n);if(!espTem(r,'salina'))return;gainFood(n,1.4,false);world.goods=(world.goods||0)+1;r.sal=Math.min(60,(r.sal||0)+1.5);if(has('moeda')&&!(r.espDono&&r.espDono.salina&&r.espDono.salina!==n.id))n.coins=(n.coins||0)+1;shape(n,'diligencia',.6,'colheu sal');espUso(n,r,'salina');}},
  zelar:{e:'🧹',place:'centro',verb:()=>'consertando e cuidando do que o povo construiu',fx:n=>{const r=regionOf(n);if(!r)return;const h=n.espH||{},id=ESP_ID.filter(i=>espTem(r,i)).sort((a,b)=>(h[b]||0)-(h[a]||0))[0];if(!id)return;r.espZelo=r.espZelo||{};r.espZelo[id]=day;shape(n,'diligencia',1,'cuidou de uma obra do povo');
-   const d=r.espDono&&r.espDono[id];if(d&&d!==n.id){const dn=byId(d);if(dn){relate(dn,n,3);remember(dn,`${n.name} cuidou d${ESP_INFO[id].n.replace(/^(a|as)\s/,m=>m==='as '?'as ':'a ')}`,4,n.id);}}if(Math.random()<.3)remember(n,`cuidei d${ESP_INFO[id].a.replace(/^d/,'')} para não perdê-l${id==='termas'?'as':'a'}`,5);}}
+   const d=r.espDono&&r.espDono[id];if(d&&d!==n.id){const dn=byId(d);if(dn){relate(dn,n,3);remember(dn,`${n.name} cuidou d${ESP_INFO[id].n.replace(/^(a|as)\s/,m=>m==='as '?'as ':'a ')}`,4,n.id);}}if(Math.random()<.3)remember(n,`cuidei d${ESP_INFO[id].a.replace(/^d/,'')} para não perdê-l${id==='termas'?'as':id==='vigia'?'o':'a'}`,5);}}
 });
 // quem tem a ideia: um habitante diligente (ou ferido, ou com fome na região) decide levantar a obra; vira dono se a lei deixar
 function buildEsp(n){const r=regionOf(n);if(!r||n.isChild||r.proj||!world||world.era==null)return;if(Math.random()>.03+Math.max(0,T(n,'diligencia'))*.04)return;
@@ -7225,11 +7317,11 @@ function espFim(r,o,p){if(!ESP_ID.includes(o.id))return;r.espDono=r.espDono||{};
     if(r.id===world.active||o.custo>=40)log('',`${ESP_INFO[o.id].e} ${N(n)} é o(a) dono(a) ${ESP_INFO[o.id].a} de ${r.name}.`,[n.id]);}}
   members(r.id).filter(n=>!n.isChild).forEach(n=>{n.needs.diversao=clamp(n.needs.diversao+6);});}
 // um ano: o que existe pode ser perdido; quem cuida protege; quem usava muito sente
-function espAno(){const occ=occupied();for(const r of occ){if(!r.builds)continue;
+function espAno(){try{vigiaAviso();enfermariaAno();}catch(e){}const occ=occupied();for(const r of occ){if(!r.builds)continue;
   for(const id of ESP_ID){if(!(r.builds[id]>0))continue;const f=typeof regionFac==='function'?regionFac(r):null;
     const guerra=f&&f.wars&&Object.keys(f.wars).length,desastre=activeDisasters().length>0,zelo=r.espZelo&&day-(r.espZelo[id]||-99)<=3;
-    let risco=({termas:.006,estufa:.012,salina:.008})[id]+(guerra?.02:0)+(desastre?.02:0)+(id==='estufa'&&r.insect?.03:0)+(id==='estufa'&&has('fogo')?.004:0);if(zelo)risco*=.25;
-    if(Math.random()<risco){const causa=guerra?'a guerra':desastre?'o desastre':id==='estufa'?(Math.random()<.5?'uma tempestade de granizo':'um incêndio'):id==='salina'?'uma enchente do mar':'um desabamento da pedra';espPerde(r,id,causa);}}}}
+    let risco=({termas:.006,estufa:.012,salina:.008,vigia:.004,enfermaria:.006,cisterna:.003})[id]+(guerra?.02:0)+(desastre?.02:0)+(id==='estufa'&&r.insect?.03:0)+(id==='estufa'&&has('fogo')?.004:0);if(zelo)risco*=.25;if(r.bfx&&r.bfx.alerta>0&&desastre)risco*=1-Math.min(.5,r.bfx.alerta);
+    if(Math.random()<risco){const causa=guerra?'a guerra':desastre?'o desastre':id==='estufa'?(Math.random()<.5?'uma tempestade de granizo':'um incêndio'):id==='salina'?'uma enchente do mar':id==='vigia'?'um raio na torre':id==='enfermaria'?'um incêndio na enfermaria':id==='cisterna'?'uma rachadura na pedra':'um desabamento da pedra';espPerde(r,id,causa);}}}}
 function espPerde(r,id,causa){const I=ESP_INFO[id];r.builds[id]=r.builds[id]-1;if(r.builds[id]<=.3)delete r.builds[id];
   if(!espTem(r,id)){r.novos=(r.novos||[]).filter(x=>x.m!==id);if(r.id===world.active){try{syncPlaces();}catch(e){}}if(r.espDono)delete r.espDono[id];}
   try{calcBfx(r);}catch(e){}world.facVer=(world.facVer||0)+1;
@@ -7237,11 +7329,81 @@ function espPerde(r,id,causa){const I=ESP_INFO[id];r.builds[id]=r.builds[id]-1;i
   const dc='d'+causa.replace(/^(a|o|uma|um)\s/,m=>m.trim()==='a'||m.trim()==='uma'?'a ':'o ');
   sentem.forEach(n=>{remember(n,`perdemos ${I.n} por causa ${dc}… fazia parte da minha vida`,9);n.needs.diversao=clamp(n.needs.diversao-12);n.needs.social=clamp(n.needs.social-6);shape(n,'confianca',-.6,'perdeu um lugar querido');});
   if(r.id===world.active||sentem.length>=2||us.length>20){log('big',`${I.e} ${cap(I.n)} de ${r.name} se perdeu por causa ${dc}.`,sentem.slice(0,3).map(n=>n.id));weekNote('lugar',`${I.n} de ${r.name} se perdeu (${causa})`);}}
+
+// ---- comércio do sal e da colheita da estufa: preço por escassez, rotas, falta que dói ----
+function salPreco(r,k){const pop=Math.max(5,regionPop(r.id)),est=r[k==='sal'?'sal':'est']||0,need=pop*(k==='sal'?.06:.04)*3;
+  return Math.max(1,Math.round(2*clamp(need/Math.max(.5,est+1),.5,4)*(has('moeda')?(world.preco||1):1)*10)/10);}
+function salAno(){const occ=occupied(),R=world.rotas||[];
+  occ.forEach(r=>{const pop=regionPop(r.id);if(!pop)return;
+    r.sal=(r.sal||0)*.97;r.est=(r.est||0)*.9;
+    if(r.sal>1)r.salTem=1;if(!r.salTem){r.salFalta=0;return;}
+    const gasto=pop*.06;
+    if((r.sal||0)>=gasto){r.sal-=gasto;if(r.salFalta){r.salFalta=0;}}
+    else if(pop>=8){r.sal=0;r.salFalta=(r.salFalta||0)+1;
+      r.reserva=Math.max(0,(r.reserva||0)-Math.ceil(pop*.04));
+      if(r.salFalta===2||r.salFalta%6===0){const us=members(r.id).filter(n=>!n.isChild);const n=us[Math.floor(Math.random()*us.length)];
+        if(n){remember(n,'faltou sal em '+r.name+': a comida estraga e ninguém sabe conservá-la',6);think(n,'Sem sal, a comida estraga...','🧂');}
+        if(r.id===world.active||r.salFalta===2)log('',`🧂 Falta sal em ${r.name}: a comida estraga mais depressa.`,[]);}}
+    else r.salFalta=0;});
+  R.forEach(q=>{if(q.estado==='cortada')return;const ra=MAP.regions[q.ra],rb=MAP.regions[q.rb];if(!ra||!rb)return;
+    for(const k of ['sal','est']){const [ex,im]=(ra[k]||0)>=(rb[k]||0)?[ra,rb]:[rb,ra];const sob=(ex[k]||0)-Math.max(regionPop(ex.id)*.15,3);if(sob<=2||(im[k]||0)>=(ex[k]||0)*.6)continue;
+      const v=Math.min(8,Math.floor(sob*.4));if(v<=0)continue;ex[k]-=v;im[k]=(im[k]||0)+v*.9;q['v'+k]=(q['v'+k]||0)+v;
+      const cv=rotaCaravaneiro(q);const lucro=Math.max(1,Math.round(v*(salPreco(im,k)-salPreco(ex,k))/2));
+      if(cv&&has('moeda'))cv.coins=(cv.coins||0)+Math.max(1,lucro);if(cv&&Math.random()<.2)remember(cv,`levei ${k==='sal'?'sal':'colheita da estufa'} de ${ex.name} para ${im.name}`,5);
+      if(k==='sal'&&(im.salFalta||0)>=2&&Math.random()<.5)log('',`🧂 O sal de ${ex.name} chegou a ${im.name}, que sofria sem ele.`,[]);}});}
 // Livro do Mundo: uso, dono e o que o povo teria a perder
-function espLivro(r){if(!r||!r.builds)return '';const out=[];for(const id of ESP_ID){if(!espTem(r,id))continue;const d=r.espDono&&r.espDono[id],dn=d!=null?byId(d):null,u=r.espUso&&r.espUso[id]||0;
-  out.push(`${ESP_INFO[id].e} ${cap(ESP_INFO[id].n)}${dn?` (de ${dn.name})`:''}${u?` · ${u} usos`:''}${r.espZelo&&day-(r.espZelo[id]||-99)<=3?' · bem cuidad'+(id==='termas'?'as':'a'):''}`);}
+function espLivro(r){if(!r)return '';const out=[];for(const id of ESP_ID){if(!r.builds||!espTem(r,id))continue;const d=r.espDono&&r.espDono[id],dn=d!=null?byId(d):null,u=r.espUso&&r.espUso[id]||0;
+  out.push(`${ESP_INFO[id].e} ${cap(ESP_INFO[id].n)}${dn?` (de ${dn.name})`:''}${u?` · ${u} usos`:''}${r.espZelo&&day-(r.espZelo[id]||-99)<=3?' · bem cuidad'+(id==='termas'?'as':id==='vigia'?'o':'a'):''}`);}
+  if(r.sal>.5||r.salFalta)out.push(r.salFalta?`🧂 sem sal há ${r.salFalta} ano(s)`:`🧂 sal ${Math.round(r.sal)} · preço ${salPreco(r,'sal')}`);if(r.est>.5)out.push(`🌱 colheita ${Math.round(r.est)} · preço ${salPreco(r,'est')}`);
   return out.length?`<div class="row"><span>🛖 Uso e cuidado</span><span>${out.join(' · ')}</span></div>`:'';}
 
+// [S59] VIGIA (farol/observatório), ENFERMARIA e CISTERNA — clima e saúde; mesmo molde do S58 (sprite, uso, dono, perda, Livro)
+Object.assign(PXS_NOME,{vigia:'Farol e observatório',enfermaria:'Enfermaria',cisterna:'Cisterna'});
+Object.assign(OBRA,{
+ vigia:{id:'vigia',nome:'farol e observatório',cat:'clima',era:3,bio:'qualquer',custo:60,fx:{alerta:.15,fun:.3}},
+ enfermaria:{id:'enfermaria',nome:'enfermaria',cat:'saude',era:3,bio:'qualquer',custo:40,fx:{health:.9,fun:.3}},
+ cisterna:{id:'cisterna',nome:'cisterna',cat:'agua',era:1,bio:'qualquer',custo:18,fx:{health:.97,agua:1}}});
+Object.assign(USO_OBRA,{vigia:'ver o céu, o clima e o mar ao longe; guiar os barcos à noite e avisar antes da catástrofe',enfermaria:'tratar feridos e doentes: menos gente morre e a dor passa mais rápido',cisterna:'guardar água para a seca: a lavoura sofre menos e a água fica mais limpa'});
+Object.assign(ESP_INFO,{vigia:{e:'🔭',n:'o observatório',a:'do observatório'},enfermaria:{e:'🩺',n:'a enfermaria',a:'da enfermaria'},cisterna:{e:'🪣',n:'a cisterna',a:'da cisterna'}});
+ESP_ID.push('vigia','enfermaria','cisterna');
+const cisternaOk=rid=>{const r=MAP.regions[rid];return !!(r&&r.bfx&&r.bfx.agua>0);};
+// aviso do vigia: a primeira catástrofe de uma região com observatório/farol vira aviso ao povo
+function vigiaAviso(){for(const d of activeDisasters()){if(d.avisado)continue;const rs=(d.regions||[]).map(id=>MAP.regions[id]).filter(r=>r&&espTem(r,'vigia'));if(!rs.length)continue;d.avisado=true;rs.forEach(r=>{r.espAviso=day;});log('big',`🔭 O observatório de ${rs[0].name} viu a ameaça chegando e o povo teve tempo de se abrigar.`,[]);}}
+// a enfermaria cuida dos feridos da região a cada ano
+function enfermariaAno(){for(const r of occupied()){if(!espTem(r,'enfermaria'))continue;members(r.id).forEach(n=>{if(!n.isChild&&n.hurt>0&&Math.random()<.5)n.hurt=Math.max(0,n.hurt-1);});}}
+Object.assign(FAB,{
+ vigiar:{label:'vigiar do observatório',h:2,vida:'vigiar',esp:'vigia',w:{curiosidade:.3,diligencia:.1},place:'centro',ok:(n)=>`${n.name} subiu ao observatório e ficou horas olhando o horizonte.`,ko:(n)=>`${n.name} subiu ao observatório, mas o céu estava fechado.`},
+ tratar:{label:'tratar na enfermaria',h:2,vida:'tratar',esp:'enfermaria',w:{bondade:.3,diligencia:.1},place:'centro',ok:(n)=>`${n.name} tratou os feridos na enfermaria.`,ko:(n)=>`${n.name} foi à enfermaria, mas não havia o que fazer.`},
+ abastecer:{label:'encher a cisterna',h:2,vida:'abastecer',esp:'cisterna',w:{diligencia:.3,ambicao:.05},place:'centro',ok:(n)=>`${n.name} encheu a cisterna antes que a seca chegasse.`,ko:(n)=>`${n.name} foi à cisterna, mas ela já estava cheia.`}});
+FAB_RULES.push(['vigiar',/\b(vigi(ar|e)|observ(ar|e) (o )?(ceu|mar|horizonte)|olhar (o )?(horizonte|mar)|farol|observatorio)\b/],['tratar',/\b(trat(ar|e) (os |das |dos )?(feridos?|doentes?)|enfermaria|enfermeir)/],['abastecer',/\bcisterna|encher (a |as )?(cisterna|caixa d'agua)|armazen(ar|e) agua|guard(ar|e) agua/]);
+Object.assign(VIDA,{
+ vigiar:{e:'🔭',place:'centro',verb:()=>'vigiando o horizonte do observatório',fx:n=>{const r=regionOf(n);if(!espTem(r,'vigia'))return;shape(n,'curiosidade',.8,'vigiou o horizonte');if(Math.random()<.1)remember(n,'vi de longe uma tempestade chegando',4);espUso(n,r,'vigia');}},
+ tratar:{e:'🩺',place:'centro',verb:()=>'cuidando dos doentes na enfermaria',fx:n=>{const r=regionOf(n);if(!espTem(r,'enfermaria'))return;const s=members(r.id).filter(o=>!o.isChild&&o.hurt>0).slice(0,3);s.forEach(o=>{o.hurt=Math.max(0,o.hurt-1);relate(o,n,6);remember(o,`${n.name} cuidou de mim na enfermaria`,6,n.id);});if(s.length)shape(n,'bondade',1.5,'tratou doentes');espUso(n,r,'enfermaria');}},
+ abastecer:{e:'🪣',place:'centro',verb:()=>'enchendo a cisterna com água',fx:n=>{const r=regionOf(n);if(!espTem(r,'cisterna'))return;r.agua=Math.min(60,(r.agua||0)+2);shape(n,'diligencia',.6,'encheu a cisterna');if(Math.random()<.2)remember(n,'enchi a cisterna antes que a seca chegasse',5);espUso(n,r,'cisterna');}}
+});
+// VIGIA: costa (praia/mar) = farol listrado com lanterna · interior <era 4 = torre de madeira com braseiro · interior era 4+ = torre de pedra com cúpula e luneta
+PXS.vigia=(x,y,o)=>{const era=o.era||0,n=o.night,t=o.t||0,costa=o.bio==='praia'||o.bio==='mar';pxsSombra(x,y,18);
+  if(costa){for(let k=0;k<22;k++){const w=8-(k>>3),c=((k>>2)&1)?'#d62b26':'#f2ead6';pxR(x-(w>>1),y-k,w>>1,1,c);pxR(x,y-k,w-(w>>1),1,pxMix(c,'#000000',.2));}
+    pxR(x-5,y-24,10,2,'#3b2f2a');pxR(x-3,y-28,6,4,n?'#fff27a':'#ffe9a0');pxR(x-4,y-30,8,1,'#8e939c');pxR(x,y-34,1,4,'#5a4a3a');pxR(x+1,y-34,3,2,'#d62b26');
+    if(n){const a=Math.floor(t/500)%2;pxR(x+4,y-27,a?8:4,2,'rgba(255,240,150,.5)');pxR(x-12,y-27,a?4:8,2,'rgba(255,240,150,.5)');}}
+  else if(era<4){pxR(x-6,y-18,12,18,'#8a5e34');pxR(x-5,y-18,10,1,'#6b4724');for(let k=0;k<18;k+=4){pxR(x-6,y-k-2,12,1,'#6b4724');}pxR(x-4,y-10,2,2,n?'#ffd96a':'#3b2f2a');pxR(x-3,y-22,6,4,'#d62b26');pxR(x-2,y-24,4,2,'#ffb24a');
+    if(o.fumo!==false)pxsFumo(x,y-25,t,2);if(n)pxR(x-6,y-26,12,6,'rgba(255,180,80,.22)');}
+  else{pxsCaixa(x,y,12,14,...PXS_PEDRA);pxR(x-6,y-15,12,2,PXS_PEDRA[1]);for(let k=0;k<6;k++){const w=Math.round(Math.sqrt(1-(k/6)*(k/6))*12);pxR(x-(w>>1),y-17-k,w>>1,1,'#9eb6e0');pxR(x,y-17-k,w-(w>>1),1,'#7e96c4');}
+    pxR(x+2,y-26,1,8,'#2a2e44');pxR(x+4,y-29,3,1,'#c9a06a');pxR(x-4,y-11,3,3,n?'#ffd96a':'#3b2f2a');pxR(x+2,y-11,3,3,n?'#ffd96a':'#3b2f2a');pxsPorta(x-1,y,3);}
+  if(o.dono){pxR(x+9,y-20,1,10,'#6b4724');pxR(x+10,y-20,3,2,'#e0c050');}};
+// ENFERMARIA: era<4 tenda de lona com cruz · era 4-7 prédio de tijolo com cruz · era 8+ prédio branco com cruz luminosa
+PXS.enfermaria=(x,y,o)=>{const era=o.era||0,n=o.night,cruz=(cx,cy,c)=>{pxR(cx-1,cy-3,3,7,c);pxR(cx-3,cy-1,7,3,c);};pxsSombra(x,y,24);
+  if(era<4){pxTri(x,y-17,24,17,'#f2ead6','#d8ccb0');pxR(x-1,y-18,2,1,'#8a5e34');pxR(x-3,y-6,6,6,'#6b4724');cruz(x,y-11,'#d62b26');pxR(x+8,y-2,1,2,'#6b4724');}
+  else if(era<8){pxsCaixa(x,y,22,12,'#c9644a','#a24a36');pxsTelha(x,y-12-6,24,6,'#8a5a3c');for(const dx of [-8,4])pxsJanela(x+dx,y-8,n,3,3);pxsPorta(x-1,y,4);cruz(x,y-17,'#d62b26');}
+  else{pxsCaixa(x,y,24,16,'#f6f6f6','#dcdfe4');pxR(x-12,y-17,24,2,'#b9c0c8');for(let r=0;r<2;r++)for(const dx of [-9,-3,5])pxsJanela(x+dx,y-13+r*5,n,3,2);pxsPorta(x-1,y,5);pxR(x-5,y-24,10,6,'#ffffff');cruz(x,y-21,'#e0554a');if(n)pxR(x-6,y-26,12,1,'rgba(224,85,74,.45)');}
+  if(o.dono){pxR(x+13,y-16,1,8,'#6b4724');pxR(x+14,y-16,3,2,'#e0c050');}};
+// CISTERNA: era<4 jarra de barro com corda (deserto: barro claro) · era 4-7 tanque de pedra com telhado cônico · era 8+ tanque de aço sobre pernas
+PXS.cisterna=(x,y,o)=>{const era=o.era||0,n=o.night,t=o.t||0,seco=o.bio==='deserto'||o.bio==='savana',agua=n?'#8fe6f2':'#58b8d8';pxsSombra(x,y,20);
+  if(era<4){pxsCaixa(x,y,14,14,seco?'#e0b98a':'#c9824a',seco?'#b8905a':'#a2643a');pxR(x-6,y-15,12,2,'#8a5a3c');pxR(x-5,y-14,10,2,agua);pxR(x+7,y-10,1,8,'#8a5e34');pxR(x+8,y-6,2,1,'#c9a06a');}
+  else if(era<8){pxsCaixa(x,y,18,12,...PXS_PEDRA);pxR(x-7,y-11,14,2,agua);pxTri(x,y-12-6,20,6,'#8a5a3c','#6b4724');pxR(x-1,y-19,2,1,'#5a4a3a');}
+  else{pxR(x-9,y-12,18,10,'#d6dbe3');pxR(x-9,y-12,18,1,'#aeb5c2');pxR(x-7,y-11,14,2,agua);pxR(x-8,y-2,2,2,'#6f737c');pxR(x+6,y-2,2,2,'#6f737c');pxTri(x,y-17,18,5,'#aeb5c2','#8e939c');pxR(x+9,y-12,4,1,'#8e939c');if(n)pxR(x+12,y-9,2,2,'#ffd96a');}
+  const s=Math.floor(t/300)%3;pxR(x-4+s*2,y-9,2,1,'#e8fbff');
+  if(o.dono){pxR(x-15,y+1,1,5,'#6b4724');pxR(x-16,y-1,3,2,'#e0c050');}};
 const PXS_IDS=Object.keys(PXS_NOME);
 // desenha o sprite da obra `id` com a base em (x,y). o={night,t,fumo}
 function pxsDraw(id,x,y,o){const f=PXS[id];if(f)f(x,y,o||{night:false,t:0,fumo:true});}
@@ -7311,7 +7473,7 @@ function pxLot(bx,by,h,night,q,t,fumo,s,se){
       if(tp.agropec)pxsImov(bx,by,'agropec',night,t,q);else if(tp.fazenda)pxsImov(bx,by,'fazenda',night,t,q);else if(tp.pasto)pxsImov(bx,by,'pasto',night,t,q);}}}
 // terras do dono ao lado da casa: fazenda (lavoura cercada), pasto (cerca e gado) e agropecuária (celeiro + silo)
 function pxsImov(bx,by,tipo,night,t,q){
-  const x=bx+11,y=by+4;
+  const x=bx+12,y=by+6; // exatamente o tile vizinho (i+2): 12 px, 6 px
   const dia=(c1,c2)=>{for(let k=0;k<5;k++){const w=[2,4,6,4,2][k];pxR(x-w,y-2+k,w*2,1,k&1?c1:c2);}};
   if(tipo==='fazenda'){dia('#7a5a32','#8a6a3f');for(let k=0;k<3;k++){pxR(x-4+k*2,y-1+(k&1),1,1,'#7fcf4a');pxR(x-2+k*2,y+(k&1),1,1,'#b0d65a');}
     pxR(x-7,y-1,1,2,'#6b4724');pxR(x+6,y-1,1,2,'#6b4724');pxR(x-1,y+3,1,1,'#6b4724');return;}
@@ -7507,14 +7669,14 @@ function drawPix(t,ar,res){
   // cerca/muro
   if(s.ring){const stone=has('livros');s.ring.forEach(([i,j,q])=>{const [x,y]=pxP(i,j);if(!vis(x,y))return;items.push({d:i+j+.1,f:()=>pxFence(x,y,stone,s.bio,se,q)});});}
   // lugares (centro, campo, colina…)
-  for(const id in PLACES){const p=PLACES[id],lv=isoLevel(id);if(p.home)continue;const i=p.x/PXU-.5,j=p.y/PXU-.5,[x,y]=pxP(i,j);
+  for(const id in PLACES){const p=PLACES[id],lv=isoLevel(id);if(p.home)continue;const i=p.x/PXU-.5,j=p.y/PXU-.5,[x,y]=pxP(i,j),ri=Math.round(i),rj=Math.round(j),[gx,gy]=pxP(ri,rj); // prédios: encaixados no losango do tile
     if(id==='centro'){if(has('fogo')&&!world.fireOut)items.push({d:i+j,f:()=>{pxR(x-3,y-2,6,2,'#6b4724');const f=Math.sin(t/90)>0?1:0;pxR(x-2,y-6-f,4,4+f,'#ff7a2a');pxR(x-1,y-7-f,2,3,'#ffd34a');}});
-      if(lv>=5){items.push({d:i+j+1,f:()=>pxBuilding(x,y+4,5,id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:36,hd:30});}}
-    else if(lv>0&&id!=='campo'&&id!=='rio'){items.push({d:i+j+1,f:()=>pxBuilding(x,y+4,Math.min(lv,4),id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}
+      if(lv>=5){items.push({d:ri+rj+1.5,f:()=>pxBuilding(gx,gy+2,5,id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:36,hd:30});}}
+    else if(lv>0&&id!=='campo'&&id!=='rio'){items.push({d:ri+rj+1.5,f:()=>pxBuilding(gx,gy+2,Math.min(lv,4),id,night,t)});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}
     if(id==='praia'&&has('barcos')&&res.mar!==false){items.push({d:i+j+2,f:()=>{const [bx,by]=pxP(i+3,j-2);pxCais(bx-11,by+1);pxBarco(bx,by,t,0);const [cx,cy]=pxP(i+5,j-3);pxBarco(cx,cy,t,1);}});}
-    if(id==='rio'&&has('moinho')){items.push({d:i+j+1,f:()=>{pxBuilding(x,y+3,2,id,night,t);const a=Math.floor(t/250)%2;pxR(x+6,y-6,1,8,'#8a5e34');pxR(x+3,y-3+a,7,1,'#8a5e34');}});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}}
+    if(id==='rio'&&has('moinho')){items.push({d:ri+rj+1.5,f:()=>{pxBuilding(gx,gy+2,2,id,night,t);const a=Math.floor(t/250)%2;pxR(gx+6,gy-7,1,8,'#8a5e34');pxR(gx+3,gy-4+a,7,1,'#8a5e34');}});ISO.bld.push({id,x:p.x,y:p.y,hw:28,hd:24});}}
   // obras do Arquiteto (r.builds): cada uma com seu sprite de pixel art
-  {const sites=pxsSites(s,r);for(const id in sites){const [oi,oj]=sites[id],[x,y]=pxP(oi,oj);if(!vis(x,y))continue;items.push({d:oi+oj+.9,f:()=>pxsDraw(id,x,y+3,{night,t,fumo:has('fogo'),bio:s.bio,era:world.era,dono:!!(r.espDono&&r.espDono[id]),n:r.builds[id]})});}}
+  {const sites=pxsSites(s,r);for(const id in sites){const [oi,oj]=sites[id],[x,y]=pxP(oi,oj);if(!vis(x,y))continue;items.push({d:oi+oj+1.4,f:()=>pxsDraw(id,x,y+3,{night,t,fumo:has('fogo'),bio:s.bio,era:world.era,dono:!!(r.espDono&&r.espDono[id]),n:r.builds[id]})});}}
   // praças e jardins nos quarteirões que ficaram vazios
   if(has('escrita')&&s.rb>=2){for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){const i=s.ci+5*a+2,j=s.cj+5*b+3;if(!pxIn(i,j)||pxH(i,j,s.seed+77)>.4)continue;const k=pxIdx(i,j);if(s.ty[k]!==2||s.occ[k]!==0)continue;
     const nr=Math.max(1,Math.ceil(Math.max(Math.abs(i-s.ci)/1.5,Math.abs(j-s.cj))/5));if(nr>s.rb)continue;const [x,y]=pxP(i,j);if(!vis(x,y))continue;const fo=pxH(i,j,s.seed+78)<.5;
@@ -7529,7 +7691,7 @@ function drawPix(t,ar,res){
   {const nh=s.houses.length;if(pxTier()>=1&&s.rb>=1&&nh>=4){const runs=s.runs||pxRuns(s);if(runs.length){const nb=Math.min(14,nh>>1);for(let k=0;k<nb;k++){const rn=runs[(k*7+3)%runs.length],len=rn.b-rn.a,dir=(k&1)?1:-1,sp=[.22,.3,.12,.4][k%4],p=(((t/1000*sp*dir+k*5.3)%len)+len)%len+rn.a,off=dir*(.38+(k%3)*.04),ii=rn.ax==='j'?rn.f+off:p,jj=rn.ax==='j'?p:rn.f+off,[x,y]=pxP(ii,jj);if(!vis(x,y))continue;items.push({d:ii+jj+.4,f:()=>pxBicho(x,y,k,t,dir)});}}}}
   // gente
   const arr=hereNPCs(),crowd=arr.length>60;
-  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return true;if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
+  const dentroDe=n=>{try{if(n.species==='inseto'||!atTarget(n))return false;if(n.task==='dormir')return !!casaDe(n);if(n.task==='trabalho'&&n.action!=='construir'){const rl=roleOf(n);return !!rl&&!['cacador','marinheiro','agricultor','lenhador','pastor','pescador','soldado','guarda'].includes(rl.id);}}catch(e){}return false;};
   arr.forEach(n=>{const i=n.x/PXU-.5,j=n.y/PXU-.5,[x,y]=pxP(i,j);if(!vis(x,y))return;
     if(dentroDe(n)&&selected!==n){ // entrou no prédio: some do pátio; só aparece o sinal na porta
       items.push({d:i+j+.6,f:()=>{if(n.task==='dormir'){const z=Math.floor(t/500)%3;pxR(x+2,y-12-z,1,1,'#ffffff');if(z>0)pxR(x+4,y-14-z,2,1,'#ffffff');}else{pxR(x+2,y-10,2,2,'#ffd34a');}}});return;}
@@ -7540,7 +7702,7 @@ function drawPix(t,ar,res){
   items.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
   pxAves(g,t,hr,s.seed);
   pxBruma(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
-  pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
+  // nuvens de tela desligadas (andavam junto com a câmera): pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
   // lascas de madeira de árvore recém-cortada
   const nowp=performance.now();PX.fx=PX.fx.filter(f=>nowp-f.t0<700);PX.fx.forEach(f=>{const [x,y]=pxP(f.i,f.j),q=(nowp-f.t0)/700;for(let k=0;k<4;k++)pxR(x+(k-1.5)*3*(1+q),y-5-Math.sin(q*3.1)*7+k*q*3,2,1,k%2?'#8a5e34':'#c9a06a');});
   // palco
