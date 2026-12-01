@@ -2,7 +2,7 @@
 
 ## Mundo e tempo
 - Todos os habitantes começam iguais; a personalidade nasce das interações. Só eventos externos mudam a sensibilidade.
-- 1 dia de jogo = 1 ano. Regiões com área para 60 pessoas; mapa com 2 continentes, capacidade de mais de 1 milhão.
+- Calendário real: o ano tem 28 dias (7 por estação); a barra mostra "Dia X · Estação · Ano Y". Idade, eras e história contam em anos (um ciclo de vida do jogo = 1 ano; o calendário percorre os 28 dias dentro dele). Regiões com área para 60 pessoas; mapa com 2 continentes, capacidade de mais de 1 milhão.
 - Cada pessoa é um indivíduo mesmo longe da câmera ("Livro do Mundo", fichas compactas).
 - Culturas começam iguais (dos 10 fundadores) e divergem; há leis, regimes, diplomacia, guerras e secessões.
 - A história leva ao menos 5 mil anos até os dias de hoje (`ERA_ANOS` soma 5050; já atendido).

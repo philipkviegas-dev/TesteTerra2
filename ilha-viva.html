@@ -174,7 +174,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
   <button id="menuBtn" class="mbtn" title="Mostrar ou esconder os outros botões" onclick="document.querySelector('header').classList.toggle('open')">☰ Menu</button>
   <script>document.querySelector('header').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='menuBtn'&&!b.closest('.keep')&&!b.closest('.deuzbox'))setTimeout(()=>document.querySelector('header').classList.remove('open'),150);});</script>
   <span class="hg keep" data-t="Tempo"><button id="pause" title="Pausar ou retomar o tempo">⏸ Pausar</button>
-  <button title="Velocidade normal" data-speed="1" class="on">1×</button><button title="Velocidade 3× (1 dia = 1 ano)" data-speed="3">3×</button><button title="Velocidade 8× (1 dia = 1 ano)" data-speed="8">8×</button><button title="Velocidade 20× (1 dia = 1 ano)" data-speed="20">20×</button><button title="Velocidade 50× (1 dia = 1 ano)" data-speed="50">50×</button></span>
+  <button title="Velocidade normal" data-speed="1" class="on">1×</button><button title="Velocidade 3× (o calendário corre mais depressa)" data-speed="3">3×</button><button title="Velocidade 8× (o calendário corre mais depressa)" data-speed="8">8×</button><button title="Velocidade 20× (o calendário corre mais depressa)" data-speed="20">20×</button><button title="Velocidade 50× (o calendário corre mais depressa)" data-speed="50">50×</button></span>
   <span class="hg" data-t="Visão"><button id="viewMapa" class="on">🗺️ Mapa</button><button id="viewCidade" title="Cidade isométrica 2.5D: siga um habitante pelas ruas e entre nos prédios">🏘️ Cidade</button><button id="camLivre" title="Câmera livre na cidade: arraste o chão ou use as setas/WASD para passear sem seguir ninguém (tecla C). Clicar num habitante volta a seguir." onclick="camLivre()">🧭 Livre</button><button id="zIn" title="Aproximar o mapa" onclick="mzZoom(1.5)">➕</button><button id="zOut" title="Afastar o mapa" onclick="mzZoom(1/1.5)">➖</button><button id="zRst" title="Mapa inteiro" onclick="mzReset()">⌖</button><button id="rankBtn" title="Ranking dos povos: população, território e guerras" onclick="rankToggle()">🏆 Ranking</button></span>
   <span class="hg" data-t="Camadas"><button class="on" id="lyFac" title="Mostrar/ocultar as cores dos países" onclick="toggleLayer('fac')">🏳️</button><button class="on" id="lyWar" title="Mostrar/ocultar guerras e catástrofes" onclick="toggleLayer('war')">⚔️</button><button class="on" id="lyNom" title="Mostrar/ocultar os nomes" onclick="toggleLayer('nom')">🔤</button><button class="on" id="lyDec" title="Mostrar/ocultar construções e decoração" onclick="toggleLayer('dec')">🏰</button><button class="on" id="lyRot" title="Mostrar/ocultar rotas comerciais" onclick="toggleLayer('rot')">🚚</button><button id="somBtn" title="Ligar/desligar os sons de conquistas e eras" onclick="toggleSom()">🔇</button></span>
   <span class="hg" data-t="Poderes"><button id="event" title="Um acaso qualquer da Deuz">🎲 Evento</button><span class="deuzbox"><select id="aiPick" title="Para quem é o pedido"><option value="deuz">🎲 Deuz</option><option value="arq">🏗️ Arquiteto</option><option value="fan">🔮 Fantasy</option></select><input id="deuzIn" placeholder="🎲 Peça à Deuz: &quot;meteoro em Kaloor&quot;, &quot;uma peste leve&quot;…" autocomplete="off"><button id="deuzGo">Pedir</button></span></span>
@@ -216,7 +216,7 @@ input[type=text]:focus,input[type=search]:focus,input:not([type]):focus,input[ty
       • <b>Mapa:</b> role a roda do mouse (ou 🗺️/🔍) para alternar entre região e mapa; no mapa, “Ver de perto” leva a outro povoado.<br>
       • <b>Feed:</b> ⭐ Destaques mostra só o que importa; “Tudo” inclui cada conversa e pensamento.<br>
       • <b>💾 Salvar:</b> a partida é salva sozinha toda manhã neste navegador; “📂 Continuar” retoma de onde parou.<br>
-      • <b>Tempo:</b> cada dia de jogo é um ano. O clima vem em ciclos de 7 anos (amenos, quentes, de fartura, frios). Cada era dura décadas.<br>
+      • <b>Tempo:</b> o ano tem 28 dias (7 por estação: primavera, verão, outono, inverno). A barra mostra Dia · Estação · Ano; idade, eras e história contam em anos. Cada era dura décadas.<br>
       • <b>Povos e guerra:</b> povoados distantes e insatisfeitos podem se separar e formar outro povo. Povos vizinhos podem entrar em guerra, conquistar regiões e fazer as pazes. Um governante pode receber o comando “declare guerra” ou “proponha a paz”.<br>
       • <b>📋 Relatório:</b> copia um resumo da partida para colar na conversa e analisar.</div></details>
     <details class="panel" id="aiPanel"><summary><b>🤖 IA de linguagem grátis</b> <span id="aiStatus" class="hint"></span></summary>
@@ -767,7 +767,7 @@ document.getElementById('modeMorador').onclick=()=>{if(!started)return;if(view==
 // =====================================================================
 // [S09] TEMPO
 // =====================================================================
-function clockStr(){const h=Math.floor(minutes/60)%24,m=Math.floor(minutes%60);return `D${day} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;}
+function clockStr(){const h=Math.floor(minutes/60)%24,m=Math.floor(minutes%60);return `A${day} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;}
 const hour=()=>Math.floor(minutes/60)%24;
 const now=()=>day*1440+minutes; // tempo absoluto (não zera à meia-noite)
 const isNight=()=>hour()>=22||hour()<6;
@@ -779,23 +779,25 @@ const resCap=()=>(has('ceramica')?40:12)+regionPop(world.active)*(has('ceramica'
 const foodCap=()=>has('ceramica')?12:6;
 function eat(n){if(n.food>=1){n.food--;n.needs.fome=clamp(n.needs.fome+45);return true;}return false;}
 function takeReserva(n){if(world.reserva>=1){world.reserva--;n.needs.fome=clamp(n.needs.fome+45);return true;}return false;}
-// estações: o ano tem 28 dias (7 por estação)
-// clima em ciclos de 7 anos (cada dia de jogo é um ano)
-const SEASONS=[{name:'Primavera',label:'Anos amenos',e:'🌸',food:1.1},{name:'Verão',label:'Anos quentes',e:'☀️',food:1.0},{name:'Outono',label:'Anos de fartura',e:'🍂',food:1.25},{name:'Inverno',label:'Anos frios',e:'❄️',food:0.55}];
-const season=()=>SEASONS[Math.floor((((day-1)%28+28)%28)/7)||0];
+// CALENDÁRIO: o ano tem 28 dias, 7 por estação. Um ciclo de vida do jogo (o que o código chama de `day`) é UM ANO;
+// dentro dele o calendário percorre os dias 1..28 (calDia) e as 4 estações. Idade, eras e história contam `day` = anos.
+const SEASONS=[{name:'Primavera',label:'Primavera',e:'🌸',food:1.1},{name:'Verão',label:'Verão',e:'☀️',food:1.0},{name:'Outono',label:'Outono',e:'🍂',food:1.25},{name:'Inverno',label:'Inverno',e:'❄️',food:0.55}];
+let SEAS_OV=null; // durante o processamento anual da manhã, a estação "do ano" gira entre os anos (as rotinas anuais enxergam um clima que varia)
+const calDia=()=>Math.min(28,Math.floor(((minutes%1440+1440)%1440)/1440*28)+1);
+const seasonIdx=()=>SEAS_OV!=null?SEAS_OV:Math.floor((calDia()-1)/7);
+const season=()=>SEASONS[seasonIdx()]||SEASONS[0];
 const yearOf=()=>day;
 // dias de chuva: Primavera e Outono chovem mais, Verão pouco, Inverno vira neve; deserto nunca. Quem está ao ar livre sente (veja chuvaSente)
-function arcoIris(sh){if(!started||chovendo())return false;day--;const o=chovendo();day++;const h=minutes/60%24;return o&&(sh||(h>=7&&h<18));}
+function arcoIris(sh){if(!started||chovendo())return false;const o=chovendo(1);const h=minutes/60%24;return o&&(sh||(h>=7&&h<18));}
 function frioProt(){return (has('fogo')?.5:1)*(has('tecelagem')?.67:1);}
 function frioYear(){if(started&&season().name==='Outono'&&has('agricultura')&&world.reserva>=20){world.reserva-=2;weekNote('festa','festa da colheita em '+((activeRegion()||{}).name||'sua região'));NPCS.forEach(n=>{if(n._dead||n.isChild||!here(n))return;n.needs.diversao=clamp(n.needs.diversao+4);if(Math.random()<.15){thinkOnce(n,"Festa da colheita! Tem comida pra todo mundo.","🌾");shape(n,"confianca",1,"festejou a colheita com a comunidade");}});}if(started&&season().name==='Verão'&&!chovendo()&&Math.random()<.06){const rg=activeRegion();if(rg&&!lugEst('rio',rg)&&setLugar(rg,'rio','seco','uma onda de calor secou o rio')){const v=NPCS.filter(n=>!n._dead&&!n.isChild&&here(n)&&!n.hurt).sort(()=>Math.random()-.5).slice(0,1);v.forEach(n=>{hurt(n,2,'passou mal com a onda de calor');remember(n,'o calor secou o rio e eu passei mal',6);weekNote('clima','calor');thinkOnce(n,'Esse calor não perdoa... e o rio secou.','🥵');});}}if(!started||season().name!=='Inverno')return;NPCS.forEach(n=>{if(n._dead||n.isChild||!here(n))return;if(has('fogo')&&Math.random()<.2){n.needs.diversao=clamp(n.needs.diversao+3);if(Math.random()<.3){thinkOnce(n,"Noite de inverno ao redor da fogueira, contando histórias.","🔥");shape(n,"sociabilidade",1,"se aqueceu na fogueira com a comunidade");}}if(!n.home){n.needs.diversao=clamp(n.needs.diversao-4);if(!n.hurt&&Math.random()<(n.ageDays>=ELDER_AGE?.3:.12)*frioProt()){hurt(n,2,"passou frio sem abrigo e adoeceu");remember(n,"adoeci de frio por não ter um teto no inverno",7);weekNote('clima','frio');thinkOnce(n,"Que frio... preciso de um teto antes que seja tarde.","🥶");shape(n,"confianca",-1,"passou o inverno sem abrigo");}}else if(n.ageDays>=ELDER_AGE&&!n.hurt&&Math.random()<.04*frioProt()){hurt(n,2,"pegou um resfriado forte no inverno");remember(n,"o inverno quase me venceu, até dentro de casa",6);thinkOnce(n,"Meus ossos sentem o frio, mesmo em casa.","🤧");}else if(Math.random()<.1)thinkOnce(n,"Ainda bem que tenho onde me aquecer.","🏠");});}
 function chuvaYear(){if(started&&chovendo()&&Math.random()<.08){const rg=activeRegion();const id=lugarAleatorio(rg,["floresta","campo","clareira","arvore"].filter(i=>PLACES[i]&&!lugEst(i)));if(id){setLugar(rg,id,"queimado","um raio caiu durante a tempestade");const v=NPCS.find(n=>!n._dead&&!n.isChild&&here(n)&&n.home!==id);if(v)thinkOnce(v,"Que trovão! Quase me acertou...","⚡");}}if(started&&arcoIris(true)){NPCS.forEach(n=>{if(n._dead||n.isChild||!here(n))return;n.needs.diversao=clamp(n.needs.diversao+5);if(Math.random()<.2)thinkOnce(n,"Olha o arco-íris!","🌈");});}if(!started||!chovendo())return;if(has("agricultura"))world.reserva=Math.min(resCap(),world.reserva+3);const rg=activeRegion();if(rg){for(const id in (rg.lug||{})){if(lugEst(id,rg)==="seco")setLugar(rg,id,"florescido","a chuva acabou com a seca");else if(lugEst(id,rg)==="queimado"&&Math.random()<.6){delete rg.lug[id];if(rg.id===world.active&&PLACES[id])log("",`🌧️ A chuva apagou o fogo em ${look(id).label}.`,[]);}}const ontem=day;day--;const seg=chovendo();day=ontem;if(seg&&!lugEst("rio",rg)&&Math.random()<.3&&setLugar(rg,"rio","alagado","chuvas seguidas fizeram o rio transbordar")){const ad=NPCS.filter(n=>!n._dead&&!n.isChild&&here(n)&&!n.hurt).sort(()=>Math.random()-.5).slice(0,2);ad.forEach(n=>{hurt(n,3,"adoeceu com a água suja da enchente");remember(n,"a enchente do rio me deixou doente",7);weekNote('clima','enchente');});}}NPCS.forEach(n=>{if(n._dead||n.isChild||!here(n))return;if(!n.home){n.needs.diversao=clamp(n.needs.diversao-6);if(Math.random()<.3){thinkOnce(n,"Estou encharcado(a)... queria ter um teto.","🌧️");shape(n,"confianca",-1,"ficou sem abrigo na chuva");}}else if(Math.random()<.15)thinkOnce(n,"Que bom ter um teto na chuva.","🏠");});}
-function chovendo(){if(!started)return false;const s=season().name;const p={Primavera:38,'Outono':28,'Verão':8,Inverno:0}[s];if(!p)return false;let b='';try{b=activeRegion().mainBiome;}catch(e){}if(b==='deserto')return false;if(b==='selva')return (Math.imul(day^(day>>>3),2654435761)>>>16)%100<p+30;return (Math.imul(day^(day>>>3),2654435761)>>>16)%100<p;}
-function seasonMorning(){
-  const d=(day-1)%28;
-  if(d%7!==0)return;
-  const S=season();
-  const msg={Primavera:'Começam anos amenos: flores, filhotes e frutas voltando.',Verão:'Começam anos quentes e secos. Cuidado com a seca.',Outono:'Começam anos de fartura. Bom momento para guardar comida.',Inverno:has('agricultura')?'Começam anos frios. A terra rende pouco e só come bem quem guardou.':'Começam anos frios. Frutas somem, os bichos se escondem. Vai faltar comida.'}[S.name];
-  log('world',`${S.e} <b>${S.label} (a partir do ano ${day})</b> — ${msg}`);
+function chovendo(off){if(!started)return false;const sd=day*16+Math.floor((calDia()-1)/2)-(off||0);const s=season().name;const p={Primavera:38,'Outono':28,'Verão':8,Inverno:0}[s];if(!p)return false;let b='';try{b=activeRegion().mainBiome;}catch(e){}if(b==='deserto')return false;if(b==='selva')return (Math.imul(sd^(sd>>>3),2654435761)>>>16)%100<p+30;return (Math.imul(sd^(sd>>>3),2654435761)>>>16)%100<p;}
+function seasonMorning(){ // chamada a cada quadro: avisa quando a estação do calendário muda
+  const i=Math.floor((calDia()-1)/7);if(world.sIdx===i)return;const first=world.sIdx==null;world.sIdx=i;if(first)return;
+  const S=SEASONS[i];
+  const msg={Primavera:'Começa a primavera: flores, filhotes e frutas voltando.',Verão:'Começa o verão, quente e seco. Cuidado com a seca.',Outono:'Começa o outono, de fartura. Bom momento para guardar comida.',Inverno:has('agricultura')?'Começa o inverno. A terra rende pouco e só come bem quem guardou.':'Começa o inverno. Frutas somem, os bichos se escondem. Vai faltar comida.'}[S.name];
+  log('world',`${S.e} <b>${S.label} do ano ${day}</b> — ${msg}`);
   NPCS.forEach(n=>{if(here(n)&&!n.isChild&&Math.random()<.25)thinkOnce(n,{Primavera:'Que cheiro bom de flor.',Verão:'Que calor!',Outono:'Preciso guardar comida antes do frio.',Inverno:'Que frio... queria estar perto do fogo.'}[S.name],S.e);});
 }
 function spoilFood(){ // comida estraga, menos depois dos potes de barro
@@ -2601,18 +2603,20 @@ let SWEEP=false,TICK=0,BOOKWAIT=false;
 function update(dt){TICK++;if(SWEEP){SWEEP=false;NPCS=NPCS.filter(o=>!o._dead);}
   if(!started)return;
   if(DORM.job&&wasNight){const nm=(minutes+dt*0.45)%1440,hh=Math.floor(nm/60);if(hh>=6&&hh<22){BOOKWAIT=true;DORM.pump(4);return;}}
-  BOOKWAIT=false;
+  BOOKWAIT=false;SEAS_OV=null;
   minutes+=dt*0.45;
   if(minutes>=24*60){minutes-=24*60;day++;}
+  try{seasonMorning();}catch(e){}
   while(queue.length&&now()>=queue[0].at)queue.shift().fn();
   const h=hour();if(h!==world.hourMark){world.hourMark=h;worldHour(h);}
   const night=isNight();
   if(wasNight&&!night){
     world.hasHealer=NPCS.some(o=>roleOf(o)&&roleOf(o).out==='heal');if(day%10===0)pruneRelations();
-    seasonMorning();try{chuvaYear();}catch(e){console.error(e);}try{frioYear();}catch(e){console.error(e);}spoilFood();disastersYear();compactWorld();DORM.yearStart();worldMorning();regionMorning();familyYear();beliefMorning();deuzVisibleYear();architectYear();usoYear();try{espAno();}catch(e){console.error(e);}fantasyYear();try{casasYear();}catch(e){console.error(e);}politicsDaily();try{conquistasYear();}catch(e){console.error(e);}try{poligamiaYear();try{ensinoYear();magiaYear();portalYear();inventionYear();maldadeYear();LEARN.year();}catch(e){console.error(e);}try{sentimentosYear();}catch(e){console.error(e);}}catch(e){console.error(e);}if(day%(totalPop()>20000?10:totalPop()>3000?3:1)===0)saveGame(true);if(day%7===0)chronicle();
+    SEAS_OV=(day-1)%4;try{chuvaYear();}catch(e){console.error(e);}try{frioYear();}catch(e){console.error(e);}spoilFood();disastersYear();compactWorld();DORM.yearStart();worldMorning();regionMorning();familyYear();beliefMorning();deuzVisibleYear();architectYear();usoYear();try{espAno();}catch(e){console.error(e);}fantasyYear();try{casasYear();}catch(e){console.error(e);}politicsDaily();try{conquistasYear();}catch(e){console.error(e);}try{poligamiaYear();try{ensinoYear();magiaYear();portalYear();inventionYear();maldadeYear();LEARN.year();}catch(e){console.error(e);}try{sentimentosYear();}catch(e){console.error(e);}}catch(e){console.error(e);}if(day%(totalPop()>20000?10:totalPop()>3000?3:1)===0)saveGame(true);if(day%7===0)chronicle();
     [...NPCS].forEach(n=>{if(!byId(n.id))return;n.workedToday=false;morningLife(n);});
     NPCS.forEach(n=>{estoriaCompress(n);morningReflection(n);metaMorning(n);if(!n.cmd)decide(n);});
     if(has('troca'))NPCS.forEach(n=>{if(n.isChild)return;const ks=Object.keys(ITEMS).filter(k=>itemAvail(k)&&!n.items.includes(k));if(ks.length){const k=pickW(ks.map(k=>{let v=10;for(const tr in ITEMS[k].aff)v+=25*ITEMS[k].aff[tr]*T(n,tr);return [k,v];}));n.wants[k]=clamp(n.wants[k]+rnd(6,16));}});
+    SEAS_OV=null;
   }
   if(!wasNight&&night){NPCS.forEach(estoriaDay);NPCS.forEach(n=>setTask(n,'dormir',n.home,'indo dormir','😴'));}
   wasNight=night;
@@ -6422,7 +6426,7 @@ function seaBuild(){const mk=()=>{const c=document.createElement('canvas');c.wid
   for(let i=0;i<MW*MH;i++){if(MAP.t[i]>=2)continue;const r=Math.random();if(r<.05)ga.fillRect(i%MW,(i/MW)|0,1,1);else if(r<.10)gb.fillRect(i%MW,(i/MW)|0,1,1);}}
 function drawSea(){if(!seaA)seaBuild();const a=.5+.5*Math.sin(performance.now()/800);ctx.globalAlpha=a*.7;ctx.drawImage(seaA,0,0,MW*CELL,MH*CELL);ctx.globalAlpha=(1-a)*.7;ctx.drawImage(seaB,0,0,MW*CELL,MH*CELL);ctx.globalAlpha=1;}
 let clkTxt='',eraTxt='';
-function hudClock(){const a=started?`${chovendo()?"🌧️":arcoIris()?"🌈":season().e} ${season().label} · ano ${day}`:`Dia ${day} · ${clockStr().slice(-5)}`;if(a!==clkTxt){clkTxt=a;const ck=document.getElementById('clock');ck.textContent=a;ck.classList.remove('tick');void ck.offsetWidth;ck.classList.add('tick');if(started){const S=season().name;ck.title=(chovendo()?'Está chovendo: o lazer ao ar livre perde vez e a coleta rende menos (sem agricultura). ':arcoIris()?'Arco-íris no céu: levanta o ânimo. ':'')+({Primavera:'Primavera: mais chuva e mais bebês (+12%).',Verão:'Verão: bom para pescar, mas há risco de onda de calor e rio seco.',Outono:'Outono: com agricultura e reserva, há festa da colheita.',Inverno:'Inverno: frio. Quem não tem casa adoece mais; fogo e tecelagem protegem. Menos bebês (-12%).'})[S];}else ck.title='';}const E=ERAS[world.era],b=`${E.e} ${E.name}`;if(b!==eraTxt){eraTxt=b;document.getElementById('era').textContent=b;}}
+function hudClock(){const a=started?`${chovendo()?"🌧️":arcoIris()?"🌈":season().e} Dia ${calDia()} · ${season().label} · Ano ${day}`:`Ano ${day} · ${clockStr().slice(-5)}`;if(a!==clkTxt){clkTxt=a;const ck=document.getElementById('clock');ck.textContent=a;ck.classList.remove('tick');void ck.offsetWidth;ck.classList.add('tick');if(started){const S=season().name;ck.title=(chovendo()?'Está chovendo: o lazer ao ar livre perde vez e a coleta rende menos (sem agricultura). ':arcoIris()?'Arco-íris no céu: levanta o ânimo. ':'')+({Primavera:'Primavera: mais chuva e mais bebês (+12%).',Verão:'Verão: bom para pescar, mas há risco de onda de calor e rio seco.',Outono:'Outono: com agricultura e reserva, há festa da colheita.',Inverno:'Inverno: frio. Quem não tem casa adoece mais; fogo e tecelagem protegem. Menos bebês (-12%).'})[S];}else ck.title='';}const E=ERAS[world.era],b=`${E.e} ${E.name}`;if(b!==eraTxt){eraTxt=b;document.getElementById('era').textContent=b;}}
 function mundosYear(){const M=world.mundos||{};world.colonias=world.colonias||[];const occ=occupied();if(!occ.length)return;
   for(const id of ['dimensao','insetos']){const W=M[id];if(!W||!W.aberto)continue;const sp=id==='dimensao'?'elfo':'inseto';const p=Math.min(0.12,0.02+(day-(W.dia||0))*0.001)*Math.min(1.5,tomK(id==='dimensao'?'magia':'supertec')*2);if(Math.random()>p)continue;
     const r=R(occ);if(r)desembarque(id,sp,r);}
