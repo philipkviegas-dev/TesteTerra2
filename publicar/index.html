@@ -6509,6 +6509,11 @@ function pxLot(bx,by,h,night,q,t,fumo,s,se){
     if(cls===0){pxR(bx+5,y-5,1,5,'#6b4724');pxR(bx+9,y-5,1,5,'#6b4724');pxR(bx+5,y-5,5,1,'#e8e4da');pxR(bx+6,y-4,1,2,'#d62b26');pxR(bx+8,y-4,1,2,'#3f6fa8');}
     if(cls===2){pxR(bx+5,y-2,2,2,'#4f9a42');pxR(bx-7,y-1,2,1,'#4f9a42');pxR(bx+6,y-3,1,1,'#ff8fb1');}
     if(fumo&&L>=2&&!cl.flat){pxR(bx+3,y-hh-4,2,3,'#8a5a3c');pxsFumo(bx+3,y-hh-4,t,q);}
+    if(pxTier()>=3&&cls>0){ // época elétrica: antena e painel solar nas casas melhores
+      const top=y-hh-(cl.flat?2:(L===1?4:5));
+      if(v&1){pxR(bx-3,top-3,1,3,'#6f6a62');pxR(bx-4,top-3,3,1,'#6f6a62');}
+      else pxR(bx-4,top+(cl.flat?0:1),4,2,'#2a4a7a');
+      if(cls===2)pxR(bx+6,y-1,3,1,'#d62b26');}
     return;}
   if(z==='res'){ // prédio de apartamentos: 3 a 5 andares
     const fl=L===3?3:5,hh=fl*4+2,wc=['#d6dbe3','#e9d9b8','#d9a58a','#b9d0c4'][v%4];
