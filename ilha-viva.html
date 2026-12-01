@@ -6573,6 +6573,13 @@ function pxBicho(x,y,k,t,dir){const w=Math.floor(t/200+k)%2,kd=k%4;pxR(x-2,y-1,5
   else if(kd===2){pxR(x-1,y-2,3,2,'#9aa0aa');pxR(x+(dir>0?2:-2),y-3,1,1,'#6f7580');pxR(x+(dir>0?3:-3),y-3,1,1,'#e8a84a');pxR(x,y-2,1,1,'#c7ccd4');pxR(x-1,y,1,1,'#e8a84a');}
   else{const c=['#d62b26','#3f6fa8','#2f9a5a','#e8c85a'][k%4];pxR(x-1,y-1,1,1+w,'#4a3a2a');pxR(x+1,y-1,1,2-w,'#4a3a2a');pxR(x-1,y-4,3,3,c);pxR(x-1,y-6,3,2,'#ffe0c2');pxR(x-1,y-7,3,1,'#3b2f2a');if(k%8===3)pxR(x+(dir>0?2:-2),y-6,1,4,'#8a5e34');}}
 const pxPlaceHit=[];
+// nuvens a deriva com a sombra delas no chão (pixel art: blocos empilhados, topo claro e barriga azulada)
+function pxNuvens(g,t,hr,rain,seed){const noite=hr>=20||hr<5,dusk=(hr>=17&&hr<20)||(hr>=5&&hr<7),n=rain?7:4+(seed&1),W2=PX.LW+120;
+  const topo=noite?'rgba(120,135,175,.55)':rain?'rgba(205,212,222,.7)':dusk?'rgba(255,214,190,.7)':'rgba(255,255,255,.72)',meio=noite?'rgba(88,100,140,.55)':rain?'rgba(168,178,192,.7)':dusk?'rgba(240,184,170,.7)':'rgba(226,238,250,.72)',baixo=noite?'rgba(62,72,108,.5)':rain?'rgba(132,144,162,.7)':'rgba(190,210,232,.68)';
+  const cs=[];for(let k=0;k<n;k++){const sp=.004+(k%3)*.0016,x=(((pxH(k,3,seed)*W2+t*sp)%W2)+W2)%W2-60,y=14+pxH(k,5,seed)*(PX.LH-40),w=30+((pxH(k,7,seed)*26)|0),h=8+((pxH(k,9,seed)*4)|0);cs.push([x,y,w,h]);}
+  g.fillStyle=noite?'rgba(0,10,40,.14)':'rgba(10,40,70,.16)';
+  for(const [x,y,w,h] of cs){const sx=x+16,sy=y+30;g.fillRect(sx+3|0,sy+h|0,w-6,2);g.fillRect(sx|0,sy+h+2|0,w,h-1);g.fillRect(sx+5|0,sy+h*2+1|0,w-10,2);}
+  for(const [x,y,w,h] of cs){const X=x|0,Y=y|0;g.fillStyle=baixo;g.fillRect(X+2,Y+h,w-4,2);g.fillStyle=meio;g.fillRect(X,Y+2,w,h-1);g.fillRect(X+4,Y+h-1,w-9,2);g.fillStyle=topo;g.fillRect(X+5,Y,w>>1,4);g.fillRect(X+(w>>1)+2,Y+2,(w>>1)-6,3);g.fillRect(X+2,Y+4,w-8,2);g.fillRect(X+(w>>2),Y-2,w>>2,2);}}
 function drawPix(t,ar,res){
   const r=ar||activeRegion();if(!r){return;}const s=pxState(r);pxSync(r,s);const se=season().name,hr=minutes/60%24,night=hr>=19||hr<6;
   const g=PX.g,pal=BIO_PAL[s.bio]||BIO_PAL.campo;
@@ -6633,6 +6640,7 @@ function drawPix(t,ar,res){
     // lenhador: quem está trabalhando com madeira derruba uma árvore por perto
     if(n.task==='trabalho'&&n.action==='construir'&&atTarget(n)&&Math.random()<.01)pxCutAt(s,Math.round(i)+((Math.random()*5-2)|0),Math.round(j)+((Math.random()*5-2)|0),false);});
   items.sort((a,b)=>a.d-b.d).forEach(o=>o.f());
+  pxNuvens(g,t,hr,typeof chovendo==='function'&&chovendo(),s.seed);
   // lascas de madeira de árvore recém-cortada
   const nowp=performance.now();PX.fx=PX.fx.filter(f=>nowp-f.t0<700);PX.fx.forEach(f=>{const [x,y]=pxP(f.i,f.j),q=(nowp-f.t0)/700;for(let k=0;k<4;k++)pxR(x+(k-1.5)*3*(1+q),y-5-Math.sin(q*3.1)*7+k*q*3,2,1,k%2?'#8a5e34':'#c9a06a');});
   // palco
