@@ -6346,7 +6346,26 @@ function pxMonumento(s){
     const sc=pxH(i,j,s.seed+92)+(kind==='vulcao'||kind==='caverna'?(s.ty[k]===3?.6:0):0);if(sc>bs){bs=sc;best={i,j,kind};}}
   if(best){s.mon=best;s.occ[pxIdx(best.i,best.j)]=6;}return s.mon;}
 function pxMonDraw(m,x,y,t,night,se,bio){if(m.kind==='vulcao')pxVulcao(x,y+3,t,night,se==='Inverno');else if(m.kind==='geiser')pxGeiser(x,y+2,t);else if(m.kind==='arco')pxArco(x,y+3);else if(m.kind==='caverna')pxCaverna(x,y+3,night);else if(m.kind==='sagrada')pxSagrada(x,y+3,t,night,se);else pxPenhasco(x,y+3,se);}
-function pxGeiser(){}function pxArco(){}function pxCaverna(){}function pxSagrada(){}function pxPenhasco(){}
+// gêiser: poça turquesa num montículo mineral e jato de vapor que sobe e some em ciclos
+function pxGeiser(bx,by,t){
+  pxR(bx-9,by-1,18,4,'rgba(0,0,0,.16)');
+  pxR(bx-8,by-3,16,4,'#d9d2c0');pxR(bx-6,by-5,12,3,'#e8e2d2');pxR(bx-4,by-6,8,1,'#f4efe2');pxR(bx-8,by-1,16,2,'#c9a85a');pxR(bx+3,by-3,5,3,'#b98a46');pxR(bx-8,by-2,3,2,'#e8b84a');
+  pxR(bx-4,by-5,8,3,'#3fb8c0');pxR(bx-3,by-5,5,1,'#7fe0e0');pxR(bx-2,by-4,2,1,'#c8f5f0');
+  const p=(t/3500)%1,h=p<.55?Math.round(Math.sin(p/.55*Math.PI)*17):0;
+  if(h>0){for(let k=0;k<h;k++){const w=k<3?2:k<h-5?3:4+(k%2),x=bx-(w>>1)+Math.round(Math.sin(k*.5+t/300)*(k>8?1:0));pxR(x,by-6-k,w,1,k>h-4?'rgba(255,255,255,.7)':'#f4fbff');}
+    pxR(bx-4,by-7-h,8,2,'rgba(255,255,255,.75)');pxR(bx-6,by-6-h,3,2,'rgba(255,255,255,.55)');pxR(bx+3,by-6-h,3,2,'rgba(255,255,255,.55)');
+    for(let k=0;k<4;k++){const q=(p*3+k*.25)%1;pxR(bx-7+k*4+Math.round(Math.sin(k*2+q*6)*2),by-7-Math.round(q*h*.9),1,1,'#e9f7ff');}}
+  else{const q=((t/900))%1;pxR(bx-1,by-8-Math.round(q*5),2,2,'rgba(240,245,250,'+(.65-q*.55)+')');pxR(bx+1,by-10-Math.round(q*4),2,1,'rgba(240,245,250,'+(.5-q*.4)+')');}}
+// arco de pedra: ponte natural de arenito com camadas, esculpida pelo vento
+function pxArco(bx,by){
+  pxR(bx-20,by-1,40,4,'rgba(0,0,0,.16)');
+  const H=24;for(let k=0;k<H;k++){const y=by-H+1+k,hole=k<5?0:Math.min(8,Math.round((k-4)*2.4)),L=k%5===4?'#c98a56':'#e0a868',R=k%5===4?'#8c5a34':'#b97a48';
+    const hw=k<2?12+k*2:k<H-2?16:17;
+    pxR(bx-hw,y,hw-hole,1,L);pxR(bx+hole,y,hw-hole,1,R);if(k>=4){pxR(bx-hole,y,Math.min(hole,1),1,'#a8683c');}}
+  for(let k=0;k<H-4;k+=1){if((k*7)%5===0)pxR(bx-12+((k*3)%7),by-H+6+k,2,1,'#f0c88a');}
+  pxR(bx-17,by-2,34,2,'#d9b078');pxR(bx-3,by-1,6,1,'#c9a060');pxR(bx-9,by-6,1,1,'#8c5a34');pxR(bx+8,by-9,1,1,'#6e4428');
+  pxR(bx-15,by-3,2,2,'#e0a868');pxR(bx+13,by-3,3,2,'#b97a48');pxR(bx-4,by-1,1,1,'#5fa04a');pxR(bx+6,by-1,1,1,'#5fa04a');}
+function pxCaverna(){}function pxSagrada(){}function pxPenhasco(){}
 function pxPedra(bx,by,hv,nevado){
   const w=4+((hv*7)|0),h=3+((hv*5)&1)+(w>6?1:0);pxR(bx-(w>>1)-1,by-1,w+3,2,'rgba(0,0,0,.18)');
   for(let k=0;k<h;k++){const wk=Math.min(w,w-1+(k>0?1:0)-(k===0?2:0)),hw=wk>>1,y=by-h+k;pxR(bx-hw,y,hw,1,k===0?'#d4d1c9':'#b4b0a7');pxR(bx,y,wk-hw,1,k===h-1?'#6f6b64':'#8a867e');}
