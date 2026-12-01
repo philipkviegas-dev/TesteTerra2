@@ -6407,7 +6407,7 @@ const pxsSombra=(x,y,w)=>pxR(x-w/2-1,y-1,w+3,3,'rgba(0,0,0,.15)');
 const pxsCaixa=(x,y,w,h,cl,cr)=>{const a=w>>1;pxR(x-a,y-h,a,h,cl);pxR(x,y-h,w-a,h,cr);};
 const pxsJanela=(x,y,noite,w=2,h=2)=>{pxR(x,y,w,h,noite?'#ffd96a':'#bfe3f5');};
 const pxsPorta=(x,y,h=3,c='#3b2f2a')=>pxR(x,y-h,2,h,c);
-const pxsFumo=(x,y,t,k=0)=>{const q=((t/700)+k*.37)%1;pxR(x,y-Math.round(q*7),2,2,'rgba(235,235,235,'+(.85-q*.75)+')');};
+const pxsFumo=(x,y,t,k=0)=>{for(let n=0;n<3;n++){const q=((t/900)+k*.37+n/3)%1,w=q<.35?2:3,dx=Math.round(q*q*6+Math.sin(t/700+k+n)*.8);pxR(x+dx,y-Math.round(q*10),w,w-(q<.2?1:0),'rgba('+(235-q*40|0)+','+(235-q*40|0)+','+(238-q*30|0)+','+(.85-q*.8).toFixed(2)+')');}};
 const pxsMerlao=(x,y,w,c)=>{for(let i=0;i<w;i+=3)pxR(x+i,y-1,2,1,c);};
 const pxsTelha=(x,top,w,h,c)=>{pxTri(x,top,w,h,c,pxMix(c,'#000000',.22));if(h>=4&&season().name==='Inverno'){pxR(x-1,top,2,1,'#ffffff');pxR(x-2,top+1,4,1,'#f2f6fa');pxR(x-3,top+2,6,1,'#e4edf4');}};
 const PXS_PEDRA=['#b4b8c0','#8e939c'],PXS_MAD=['#a9794a','#8a5e34'],PXS_TIJ=['#c9644a','#a24a36'],PXS_CAL=['#f2ead6','#d8ccb0'];
@@ -6556,7 +6556,7 @@ function pxLot(bx,by,h,night,q,t,fumo,s,se){
       if(tr>=2&&!cl.flat&&L>=1){pxR(bx-4,y-hh-5,2,4,'#a24a36');pxR(bx-4,y-hh-6,2,1,'#6f6a62');}}
     if(cls===0){pxR(bx+5,y-5,1,5,'#6b4724');pxR(bx+9,y-5,1,5,'#6b4724');pxR(bx+5,y-5,5,1,'#e8e4da');pxR(bx+6,y-4,1,2,'#d62b26');pxR(bx+8,y-4,1,2,'#3f6fa8');}
     if(cls===2){pxR(bx+5,y-2,2,2,'#4f9a42');pxR(bx-7,y-1,2,1,'#4f9a42');pxR(bx+6,y-3,1,1,'#ff8fb1');}
-    if(fumo&&L>=2&&!cl.flat){pxR(bx+3,y-hh-4,2,3,'#8a5a3c');pxsFumo(bx+3,y-hh-4,t,q);}
+    if(fumo&&L>=2&&!cl.flat){pxR(bx+3,y-hh-4,2,3,'#8a5a3c');pxR(bx+2,y-hh-5,4,1,'#6b4a34');pxR(bx+3,y-hh-3,1,1,'#a9704a');pxsFumo(bx+3,y-hh-6,t,q);}
     return;}
   if(z==='res'){ // prédio de apartamentos: 3 a 5 andares
     const fl=L===3?3:5,hh=fl*4+2,wc=['#d6dbe3','#e9d9b8','#d9a58a','#b9d0c4'][v%4];
