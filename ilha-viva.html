@@ -6582,6 +6582,12 @@ function drawPix(t,ar,res){
   // mar (animado)
   const wc=['#3f8fd0','#4a9bd9'];g.fillStyle=wc[0];g.fillRect(0,0,PX.LW,PX.LH);g.fillStyle=wc[1];
   for(let y=0;y<PX.LH;y+=4){const o=Math.round(Math.sin(t/900+y*.7)*3);for(let x=(y*7)%24+o;x<PX.LW;x+=24)g.fillRect(x,y,5,1);}
+  // mar fundo: cristas claras com sombra, mais escuro nas bordas, brilhos do sol (dia) ou da lua (noite)
+  {g.fillStyle='rgba(20,70,140,.35)';for(let y=2;y<PX.LH;y+=6){const o=Math.round(Math.sin(t/1100+y*.9)*4);for(let x=(y*5)%31+o;x<PX.LW;x+=31)g.fillRect(x,y+1,6,1);}
+   g.fillStyle='rgba(170,220,250,.6)';for(let y=1;y<PX.LH;y+=7){const o=Math.round(Math.sin(t/800+y*1.3)*3);for(let x=(y*11)%37+o;x<PX.LW;x+=37){g.fillRect(x,y,3,1);g.fillRect(x+4,y,1,1);}}
+   const vg=g.createRadialGradient(PX.LW/2,PX.LH/2,PX.LH*.35,PX.LW/2,PX.LH/2,PX.LW*.62);vg.addColorStop(0,'rgba(10,40,110,0)');vg.addColorStop(1,'rgba(10,40,110,.38)');g.fillStyle=vg;g.fillRect(0,0,PX.LW,PX.LH);
+   const hh=minutes/60%24,noite=hh>=19.5||hh<5.5;g.fillStyle=noite?'#dbe8ff':'#fffbe0';
+   for(let k=0;k<26;k++){const x=((k*97.7)|0)%PX.LW,y=((k*61.3)|0)%PX.LH,w=Math.sin(t/420+k*2.1);if(w>.82){g.fillRect(x,y,2,1);if(w>.94){g.fillRect(x+.5|0,y-1,1,3);}}}}
   pxGround(r,s,se);g.drawImage(PX.gc,Math.round(PX.LW/2-PX.cx-PXGX),Math.round(PX.LH/2-PX.cy-PXGY));
   // espuma: onda que vai e volta na beira da água rasa
   {const ox=Math.round(PX.LW/2-PX.cx-PXGX),oy=Math.round(PX.LH/2-PX.cy-PXGY);for(const q of PX.shore){const x=q[0]+ox,y=q[1]+oy;if(x<-8||x>PX.LW+8||y<-6||y>PX.LH+6)continue;
